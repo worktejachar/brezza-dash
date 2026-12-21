@@ -426,7 +426,7 @@ async function showTrip(i){
   $('tripLinks').innerHTML=[a&&g(a,'Start in Maps'),b&&g(b,'Parked spot in Maps'),`Speed alerts: ${t.over||0}`,t.codes?.length?`Codes: ${t.codes.join(', ')}`:''].filter(Boolean).join(' · ');
   if(t.pts.length<2){lmap=null;$('map').innerHTML='<p class="cap" style="padding:16px">No route recorded for this trip. Allow location in Bluefy to record routes.</p>';return}
   try{await needLeaflet()}catch(e){drawRoute(t);return}
-  if(!lmap){$('map').innerHTML='';lmap=L.map('map');L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{maxZoom:19,attribution:'© OpenStreetMap © CARTO'}).addTo(lmap)}
+  if(!lmap){$('map').innerHTML='';lmap=L.map('map');L.layerGroup([L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:16,attribution:'Tiles © Esri, HERE, Garmin, © OpenStreetMap contributors'}),L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:16})]).addTo(lmap)}
   if(layer)layer.remove();
   const ll=t.pts.map(p=>[p[0],p[1]]);
   layer=L.layerGroup([L.polyline(ll,{color:'#00a8ff',weight:5,opacity:.9}),L.circleMarker(ll[0],{radius:8,color:'#fff',fillColor:'#00a8ff',fillOpacity:1}).bindTooltip('Start '+fmtT(t.start)),L.circleMarker(ll[ll.length-1],{radius:8,color:'#fff',fillColor:'#ff3b3b',fillOpacity:1}).bindTooltip('Parked '+fmtT(t.end||t.start))]).addTo(lmap);
