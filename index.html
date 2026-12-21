@@ -445,7 +445,9 @@ $('histBtn').onclick=showHistory;$('histBack').onclick=showHistory;
 $('histDone').onclick=()=>$('histSheet').classList.remove('open');
 
 /* ---------- OBD over Bluetooth LE (ELM327) ---------- */
-const SVCS=[0xfff0,0xffe0,0x18f0,'e7810a71-73ae-499d-8c15-faa9aef0c3f2'];
+const U16=n=>'0000'+n+'-0000-1000-8000-00805f9b34fb';
+const SVCS=[U16('fff0'),U16('ffe0'),U16('18f0'),'e7810a71-73ae-499d-8c15-faa9aef0c3f2'];
+const errText=e=>(e&&(e.message||e.name))||String(e||'unknown error');
 let dev=null,rx=null,tx=null,buf='',pend=null,q=Promise.resolve(),polling=false,offSince=0,lostT=null;
 const enc=new TextEncoder(),dec=new TextDecoder();
 function onData(e){buf+=dec.decode(e.target.value);if(buf.includes('>')&&pend){const r=buf;buf='';const p=pend;pend=null;p(r)}}
@@ -531,11 +533,20 @@ function onDisconnect(){
 }
 async function connect(){
   if(!navigator.bluetooth){$('wnote').textContent='Bluetooth is not available in this browser. Open this page in the Bluefy app on your iPad, then tap Start again.';return}
+  let d;
+  $('wnote').textContent='Looking for your OBD dongle…';
+  try{d=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:SVCS})}
+  catch(e){
+    const t=errText(e);
+    if(/cancel|abort|NotFound|no device/i.test(t)){$('wnote').textContent='No dongle was picked. Make sure the engine is on and the dongle is plugged in, then tap Start again.';return}
+    $('wnote').textContent='Bluetooth error: '+t+'. Tap Start again.';return;
+  }
   try{
-    const d=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:SVCS});
     d.addEventListener('gattserverdisconnected',onDisconnect);
+    $('wnote').textContent='Connecting to '+(d.name||'the dongle')+'…';
     await link_(d);
-  }catch(e){link='none';status('','Not connected');$('wnote').textContent=/cancel/i.test(e.message)?'No dongle picked. Tap Start to try again.':'Could not connect: '+e.message+'. Close RevHeadz or any other app using the dongle, then try again.'}
+    $('wnote').textContent='';startGps();
+  }catch(e){link='none';status('','Not connected');$('wnote').textContent='Found '+(d.name||'a device')+' but could not talk to it: '+errText(e)+'. Unplug the dongle, plug it back in, and tap Start again.'}
 }
 let rcT;
 async function autoReconnect(){
@@ -606,10 +617,9 @@ let unlocked=false;
 function unlock(){
   if(unlocked)return;unlocked=true;
   try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}
-  startGps();
   try{navigator.wakeLock?.request('screen')}catch(e){}
 }
-document.addEventListener('pointerdown',unlock,{once:true});
+document.addEventListener('pointerdown',e=>{unlock();if(!e.target.closest('#startBtn'))startGps()});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){try{navigator.wakeLock?.request('screen')}catch(e){}lastTick=Date.now();flush();if(link!=='on')autoReconnect()}});
 $('startBtn').onclick=()=>{unlock();connect()};
 
