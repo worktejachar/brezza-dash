@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Brezza dashboard</title>
+<meta name="claude:search" content="A full-screen car dashboard for an iPad mounted in a car. It greets the driver by name, reads live engine data from a Bluetooth OBD dongle and shows speed, RPM, coolant temperature, battery voltage and trip stats as large gauges. It saves where the car was parked, reads and clears warning codes. Dark instrument-cluster look, like a digital car cockpit.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@200;300;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#000;--panel:#050b14;--line:#0f2440;--red:#ff3b3b;--ink:#f2f5f8;--dim:#8a96a3;--acc:#00a8ff;--cool:#00a8ff;--ok:#7ee0a5;--warn:#ffcc4d}
+*{box-sizing:border-box;min-width:0}
+html,body{min-height:100%}body{display:flex;flex-direction:column;min-height:100vh}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-user-select:none;user-select:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:14px;min-height:44px;padding:0 18px;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--cool);outline-offset:2px}
+.num{font-family:"Inter Tight",Inter,sans-serif;font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#welcome{position:fixed;inset:0;z-index:20;display:grid;place-items:center;text-align:center;padding:24px;background:radial-gradient(120% 80% at 50% 110%,#002b55 0%,var(--bg) 60%);transition:opacity .8s}
+#welcome.gone{opacity:0;pointer-events:none}
+#welcome h1{font:200 clamp(44px,9vw,104px)/1 "Inter Tight",sans-serif;margin:0 0 12px;letter-spacing:-.02em;animation:rise 1.4s ease-out both}
+#welcome h1 b{font-weight:600;color:var(--acc);text-shadow:0 0 30px #00a8ffaa}
+#welcome p{color:var(--dim);margin:0 0 32px;animation:rise 1.4s .3s ease-out both}
+.wbtns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;animation:rise 1.4s .6s ease-out both}
+.go{background:var(--acc);border-color:var(--acc);color:#001428;box-shadow:0 0 24px #00a8ff66;font-weight:600;padding:0 32px;min-height:56px;font-size:18px}
+#wnote{margin-top:22px;font-size:13px;color:var(--dim);max-width:520px}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+</style>
+<section id="welcome">
+  <div>
+    <h1>Welcome, <b id="wname">Teja Char</b></h1>
+    <p id="wsub">Your Brezza is ready when you are.</p>
+    <div class="wbtns">
+      <button class="go" id="startBtn">Start car link</button>
+    </div>
+    <div id="wnote"></div>
+  </div>
+</section>
+
+<style>
+header{display:flex;align-items:center;gap:14px;padding:14px 22px;border-bottom:1px solid var(--line)}
+#hello{font-weight:500;font-size:18px;flex:1}
+#hello span{color:var(--acc)}
+.pill{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--dim);border:1px solid var(--line);border-radius:99px;padding:6px 14px}
+.dot{width:9px;height:9px;border-radius:50%;background:#555}
+.on .dot{background:var(--ok);box-shadow:0 0 10px var(--ok)}
+.demo .dot{background:var(--warn)}
+#clock{font-size:22px;font-weight:300}
+#toast{position:fixed;top:72px;left:50%;transform:translate(-50%,-20px);opacity:0;z-index:15;background:var(--acc);color:#fff;font-weight:600;padding:12px 22px;border-radius:14px;transition:.3s;max-width:90vw;text-align:center}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+<header>
+  <div id="hello">Good evening, <span id="hname">Teja Char</span></div>
+  <div class="pill" id="status"><i class="dot"></i><span id="stxt">Not connected</span></div>
+  <div id="clock" class="num">--:--</div>
+</header>
+<div id="toast"></div>
+
+<style>
+main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(0,1fr);gap:18px;padding:18px 22px;align-items:center}
+.rpm{position:relative;max-width:340px;margin:auto;width:100%}
+.rpm svg{width:100%;display:block}
+.rpm .lbl{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.rpm .v{font-size:clamp(40px,5vw,60px);font-weight:300;line-height:1}
+.cap{font-size:13px;color:var(--dim)}
+#shift{margin-top:6px;font-size:13px;font-weight:600;color:var(--acc);opacity:0;transition:.2s}
+#shift.on{opacity:1}
+.speed{text-align:center}
+#spd{font-size:clamp(110px,17vw,220px);font-weight:200;line-height:.9;letter-spacing:-.04em;color:#e8f6ff;text-shadow:0 0 28px #00a8ff88}
+.speed .cap{font-size:16px;margin-top:6px}
+.bar{height:6px;border-radius:9px;background:var(--line);margin:22px auto 0;max-width:420px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--cool);transition:width .4s,background .4s}
+#limitTxt{margin-top:8px}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.tile{background:var(--panel);border:1px solid var(--line);box-shadow:inset 0 0 18px #00a8ff10;border-radius:18px;padding:14px 16px}
+.tile .v{font-size:32px;font-weight:300;line-height:1.1}
+.tile .v small{font-size:15px;color:var(--dim);margin-left:3px}
+.tile.hot{border-color:var(--red)}.tile.hot .v{color:var(--red)}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.speed{grid-column:1/-1;order:-1}}
+@media(max-width:560px){main{grid-template-columns:minmax(0,1fr)}header{flex-wrap:wrap}}
+</style>
+<main>
+  <div class="rpm">
+    <svg viewBox="0 0 220 220" aria-label="RPM gauge">
+      <circle cx="110" cy="110" r="92" fill="none" stroke="#0f2440" stroke-width="14" stroke-linecap="round" stroke-dasharray="433.5 578" transform="rotate(135 110 110)"/>
+      <circle cx="110" cy="110" r="92" fill="none" stroke="#3a1014" stroke-width="14" stroke-dasharray="62 578" stroke-dashoffset="-371.6" transform="rotate(135 110 110)"/>
+      <circle id="rpmArc" style="filter:drop-shadow(0 0 6px #00a8ff);transition:stroke-dasharray .25s" cx="110" cy="110" r="92" fill="none" stroke="#00a8ff" stroke-width="14" stroke-linecap="round" stroke-dasharray="0 578" transform="rotate(135 110 110)"/>
+      <g id="ticks" fill="#8a96a3" font-size="11" font-family="Inter" text-anchor="middle"></g>
+    </svg>
+    <div class="lbl"><div class="v num" id="rpm">0</div><div class="cap">RPM</div><div id="shift">Shift up</div></div>
+  </div>
+  <div class="speed">
+    <div id="spd" class="num">0</div>
+    <div class="cap">km/h</div>
+    <div class="bar"><i id="spdBar"></i></div>
+    <div class="cap" id="limitTxt">Alert at 100 km/h</div>
+  </div>
+  <div class="tiles" id="tiles"></div>
+</main>
+
+<style>
+.strip{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) auto;gap:14px;padding:0 22px 22px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px 18px}
+.card h3{margin:0 0 8px;font-size:13px;font-weight:500;color:var(--dim)}
+.trip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.trip .v{font-size:24px;font-weight:300}
+#parkTxt{font-size:15px}
+#parkTxt a{color:var(--cool)}
+.acts{display:flex;flex-direction:column;gap:10px}
+@media(max-width:900px){.strip{grid-template-columns:minmax(0,1fr)}.acts{flex-direction:row;flex-wrap:wrap}}
+@media(max-width:560px){.trip{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<section class="strip">
+  <div class="card">
+    <h3>This trip</h3>
+    <div class="trip">
+      <div><div class="v num" id="tTime">0:00</div><div class="cap">Time</div></div>
+      <div><div class="v num" id="tDist">0.0</div><div class="cap">km</div></div>
+      <div><div class="v num" id="tAvg">0</div><div class="cap">Avg km/h</div></div>
+      <div><div class="v num" id="tMax">0</div><div class="cap">Top km/h</div></div>
+    </div>
+  </div>
+  <div class="card">
+    <h3>Last parked</h3>
+    <div id="parkTxt">Saved automatically when you switch the car off.</div>
+  </div>
+  <div class="acts">
+    <button id="codesBtn">Warning codes</button>
+    <button id="setBtn">Settings</button>
+    <button id="tripBtn">Reset trip</button>
+  </div>
+</section>
+
+<style>
+.sheet{position:fixed;inset:0;z-index:18;background:#000a;display:none;place-items:center;padding:18px}
+.sheet.open{display:grid}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:22px;width:min(560px,100%);max-height:86vh;overflow:auto}
+.box h2{margin:0 0 14px;font-size:22px;font-weight:600}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.row input[type=text],.row input[type=number]{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;width:130px}
+.row input[type=checkbox]{width:24px;height:24px;accent-color:var(--acc)}
+.code{padding:10px 0;border-bottom:1px solid var(--line)}
+.code b{color:var(--acc);margin-right:8px}
+.btns{display:flex;gap:10px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+.danger{border-color:var(--red);color:var(--red)}
+</style>
+<div class="sheet" id="setSheet">
+  <div class="box">
+    <h2>Settings</h2>
+    <div class="row"><label for="sName">Greet me as</label><input type="text" id="sName" maxlength="24"></div>
+    <div class="row"><label for="sVoice">Voice greeting and alerts</label><input type="checkbox" id="sVoice"></div>
+    <div class="row"><label for="sLimit">Speed alert (km/h)</label><input type="number" id="sLimit" min="20" max="200"></div>
+    <div class="row"><label for="sShift">Shift-up light (RPM)</label><input type="number" id="sShift" min="1500" max="6500" step="100"></div>
+    <div class="row"><label for="sHot">Coolant alert (°C)</label><input type="number" id="sHot" min="90" max="125"></div>
+    <div class="btns"><button id="setDone" class="go">Done</button></div>
+  </div>
+</div>
+<div class="sheet" id="codeSheet">
+  <div class="box">
+    <h2>Warning codes</h2>
+    <div id="codeList" class="cap">Tap Scan to read codes from the car.</div>
+    <div class="btns">
+      <button id="clearBtn" class="danger">Clear codes</button>
+      <button id="scanBtn">Scan</button>
+      <button id="codeDone" class="go">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem('bz_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('bz_'+k,JSON.stringify(v))}catch(e){}}};
+const cfg=Object.assign({name:'Teja Char',voice:true,limit:100,shift:3000,hot:105},store.get('cfg2',{}));
+
+const TILES=[['cool','Coolant','°C'],['volt','Battery','V'],['load','Engine load','%'],['thr','Throttle','%'],['iat','Intake air','°C'],['fuel','Fuel level','%']];
+$('tiles').innerHTML=TILES.map(([k,l,u])=>`<div class="tile" id="t_${k}"><div class="v num"><span id="v_${k}">--</span><small>${u}</small></div><div class="cap">${l}</div></div>`).join('');
+$('ticks').innerHTML=[0,1,2,3,4,5,6,7].map(n=>{const a=(135+n/7*270)*Math.PI/180;return `<text x="${(110+70*Math.cos(a)).toFixed(1)}" y="${(114+70*Math.sin(a)).toFixed(1)}">${n}</text>`}).join('');
+
+const D={spd:0,rpm:0,cool:null,volt:null,load:null,thr:null,iat:null,fuel:null};
+let mode='off',trip=store.get('trip',{t:0,d:0,max:0}),lastTick=Date.now(),alerted={};
+
+function greetWord(){const h=new Date().getHours();return h<5?'Good night':h<12?'Good morning':h<17?'Good afternoon':'Good evening'}
+function applyName(){$('wname').textContent=cfg.name;$('hname').textContent=cfg.name;$('hello').firstChild.textContent=greetWord()+', ';}
+function say(t){if(!cfg.voice||!('speechSynthesis' in window))return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=.95;u.pitch=.9;speechSynthesis.speak(u)}catch(e){}}
+let tt;function toast(t){$('toast').textContent=t;$('toast').classList.add('show');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('show'),3500)}
+function status(m,t){mode=m;const s=$('status');s.className='pill'+(m==='on'?' on':'');$('stxt').textContent=t}
+
+function render(){
+  $('spd').textContent=Math.round(D.spd);
+  $('rpm').textContent=Math.round(D.rpm/10)*10;
+  const f=Math.min(D.rpm/7000,1);$('rpmArc').setAttribute('stroke-dasharray',`${(433.5*f).toFixed(1)} 578`);
+  $('rpmArc').setAttribute('stroke',D.rpm>=6000?'#ff3b3b':'#00a8ff');
+  $('shift').classList.toggle('on',D.rpm>=cfg.shift);
+  const sf=Math.min(D.spd/cfg.limit,1);$('spdBar').style.width=(sf*100)+'%';$('spdBar').style.background=D.spd>=cfg.limit?'#ff3b3b':'#00a8ff';
+  const fmt={volt:v=>v.toFixed(1),cool:v=>Math.round(v),iat:v=>Math.round(v),load:v=>Math.round(v),thr:v=>Math.round(v),fuel:v=>Math.round(v)};
+  for(const [k] of TILES){$('v_'+k).textContent=D[k]==null?'--':fmt[k](D[k])}
+  $('t_cool').classList.toggle('hot',D.cool!=null&&D.cool>=cfg.hot);
+  $('t_volt').classList.toggle('hot',D.volt!=null&&(D.volt<12||(D.rpm>500&&D.volt<13)));
+  checkAlerts();
+}
+function once(key,cond,msg){if(cond&&!alerted[key]){alerted[key]=1;toast(msg);say(msg)}else if(!cond)alerted[key]=0}
+function checkAlerts(){
+  once('spd',D.spd>=cfg.limit+2,`Speed ${Math.round(D.spd)}. Ease off, ${cfg.name}.`);
+  once('hot',D.cool!=null&&D.cool>=cfg.hot,`Engine running hot, ${Math.round(D.cool)} degrees.`);
+  once('bat',D.volt!=null&&D.rpm>500&&D.volt<12.8,`Battery charging is low, ${D.volt?.toFixed(1)} volts.`);
+}
+function tickTrip(){
+  const now=Date.now(),dt=(now-lastTick)/1000;lastTick=now;
+  if(mode!=='off'&&D.rpm>300){trip.t+=dt;trip.d+=D.spd*dt/3600;trip.max=Math.max(trip.max,D.spd)}
+  const m=Math.floor(trip.t/60);$('tTime').textContent=Math.floor(m/60)+':'+String(m%60).padStart(2,'0');
+  $('tDist').textContent=trip.d.toFixed(1);$('tAvg').textContent=trip.t>60?Math.round(trip.d/(trip.t/3600)):0;$('tMax').textContent=Math.round(trip.max);
+  store.set('trip',trip);
+}
+function clock(){const d=new Date();$('clock').textContent=d.getHours().toString().padStart(2,'0')+':'+d.getMinutes().toString().padStart(2,'0')}
+
+/* ---- last parked ---- */
+function showPark(){
+  const p=store.get('park',null);
+  if(!p){$('parkTxt').textContent='Saved automatically when you switch the car off.';return}
+  const when=new Date(p.at);const a=document.createElement('a');
+  a.href=`https://maps.google.com/?q=${p.lat},${p.lng}`;a.target='_blank';a.rel='noopener';a.textContent='Open in Maps';
+  $('parkTxt').textContent=`${when.toLocaleDateString(undefined,{day:'numeric',month:'short'})}, ${when.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'})} · ${p.lat.toFixed(5)}, ${p.lng.toFixed(5)} · `;
+  $('parkTxt').appendChild(a);
+}
+function savePark(){
+  const keep=f=>{store.set('park',f);showPark();toast('Parking spot saved')};
+  if(lastFix&&Date.now()-lastFix.at<120000){keep({...lastFix,at:Date.now()});return}
+  if(!navigator.geolocation){if(lastFix)keep(lastFix);else toast('Location not available here');return}
+  navigator.geolocation.getCurrentPosition(pos=>{store.set('park',{lat:pos.coords.latitude,lng:pos.coords.longitude,at:Date.now()});showPark();toast('Parking spot saved')},()=>{if(lastFix)keep(lastFix);else toast('Could not get location for parking spot')},{enableHighAccuracy:true,timeout:15000});
+}
+
+/* ---- OBD over Bluetooth LE (ELM327) ---- */
+const SVCS=[0xfff0,0xffe0,0x18f0,'e7810a71-73ae-499d-8c15-faa9aef0c3f2'];
+let dev=null,rx=null,tx=null,buf='',pend=null,q=Promise.resolve(),polling=false;
+const enc=new TextEncoder(),dec=new TextDecoder();
+function onData(e){buf+=dec.decode(e.target.value);if(buf.includes('>')&&pend){const r=buf;buf='';const p=pend;pend=null;p(r)}}
+function send(cmd,ms=2500){
+  const run=()=>new Promise(async res=>{
+    buf='';const to=setTimeout(()=>{pend=null;res('')},ms);pend=r=>{clearTimeout(to);res(r)};
+    const b=enc.encode(cmd+'\r');
+    try{for(let i=0;i<b.length;i+=20){const c=b.slice(i,i+20);tx.properties.writeWithoutResponse?await tx.writeValueWithoutResponse(c):await tx.writeValue(c)}}catch(e){clearTimeout(to);pend=null;res('')}
+  });
+  return q=q.then(run,run);
+}
+function bytes(r,pid){const s=r.replace(/[\s>]/g,'').toUpperCase();const i=s.indexOf('41'+pid);if(i<0)return null;const h=s.slice(i+4);const o=[];for(let j=0;j+1<h.length&&o.length<4;j+=2)o.push(parseInt(h.substr(j,2),16));return o.some(isNaN)?null:o}
+const PIDS={
+  '0D':b=>D.spd=b[0],
+  '0C':b=>D.rpm=(b[0]*256+b[1])/4,
+  '05':b=>D.cool=b[0]-40,
+  '04':b=>D.load=b[0]*100/255,
+  '11':b=>D.thr=b[0]*100/255,
+  '0F':b=>D.iat=b[0]-40,
+  '2F':b=>D.fuel=b[0]*100/255
+};
+const noData=new Set();
+async function readPid(p){if(noData.has(p))return;const r=await send('01'+p);const b=bytes(r,p);if(b)PIDS[p](b);else if(/NO DATA|\?/.test(r))noData.add(p)}
+async function poll(){
+  polling=true;let n=0;
+  while(polling&&dev&&dev.gatt.connected){
+    await readPid('0D');await readPid('0C');
+    if(n%4===0){for(const p of ['05','04','11','0F','2F'])await readPid(p);const v=await send('ATRV');const m=v.match(/(\d+\.\d)/);if(m)D.volt=+m[1]}
+    n++;render();
+  }
+}
+async function link(d){
+  dev=d;status('off','Connecting…');
+  const srv=await dev.gatt.connect();rx=tx=null;
+  for(const s of SVCS){
+    let svc;try{svc=await srv.getPrimaryService(s)}catch(e){continue}
+    for(const c of await svc.getCharacteristics()){if(!rx&&(c.properties.notify||c.properties.indicate))rx=c;if(!tx&&(c.properties.write||c.properties.writeWithoutResponse))tx=c}
+    if(rx&&tx)break;
+  }
+  if(!rx||!tx)throw new Error('This dongle uses an unknown Bluetooth layout');
+  rx.addEventListener('characteristicvaluechanged',onData);await rx.startNotifications();
+  for(const c of ['ATZ','ATE0','ATL0','ATS0','ATH0','ATSP0'])await send(c,c==='ATZ'?3000:1500);
+  await send('0100',8000);
+  carOn();poll();
+}
+function carOn(){
+  status('on','Connected');applyName();$('welcome').classList.add('gone');
+  lastTick=Date.now();
+  say(`${greetWord()}, ${cfg.name}. Welcome back. All systems ready.`);
+  toast(`Welcome, ${cfg.name}`);
+}
+function carOff(){
+  polling=false;status('off','Car off');D.spd=D.rpm=0;render();
+  savePark();say(`Goodbye, ${cfg.name}. Parking spot saved.`);
+  autoReconnect();
+}
+async function connect(){
+  if(!navigator.bluetooth){
+    $('wnote').textContent='Bluetooth is not available in this browser. Open this page in the Bluefy app on your iPad, then tap Start again. ';
+    return;
+  }
+  try{
+    const d=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:SVCS});
+    d.addEventListener('gattserverdisconnected',carOff);
+    await link(d);
+  }catch(e){$('wnote').textContent=e.message?.includes('cancel')?'No dongle picked. Tap Start to try again.':'Could not connect: '+e.message+'. Close RevHeadz or any other app using the dongle, then try again.'}
+}
+/* reconnect on its own when the car is switched on again, where the browser allows it */
+let rcT;
+async function autoReconnect(){
+  clearTimeout(rcT);
+  if(!dev){
+    if(!navigator.bluetooth?.getDevices)return;
+    try{const ds=await navigator.bluetooth.getDevices();if(!ds.length)return;dev=ds[0];dev.addEventListener('gattserverdisconnected',carOff)}catch(e){return}
+  }
+  try{await link(dev)}catch(e){rcT=setTimeout(autoReconnect,5000)}
+}
+
+/* ---- warning codes ---- */
+const MEAN={P0300:'Random misfire',P0301:'Cylinder 1 misfire',P0171:'Engine running lean',P0172:'Engine running rich',P0420:'Catalytic converter efficiency low',P0128:'Engine warming up too slowly (thermostat)',P0113:'Intake air temp sensor high',P0562:'Battery voltage low',P0500:'Vehicle speed sensor',P0335:'Crankshaft position sensor',P0340:'Camshaft position sensor',P0130:'Oxygen sensor circuit',P0505:'Idle control system'};
+function parseCodes(r){
+  const s=r.replace(/[\s>]/g,'').toUpperCase();const out=[];let i=s.indexOf('43');
+  while(i>=0){let h=s.slice(i+2);const nx=h.indexOf('43');const seg=nx>=0&&nx%4===0?h.slice(0,nx):h;
+    for(let j=0;j+3<seg.length;j+=4){const g=seg.substr(j,4);if(g==='0000'||!/^[0-9A-F]{4}$/.test(g))continue;const d=parseInt(g[0],16);out.push('PCBU'[d>>2]+(d&3)+g.slice(1))}
+    i=nx>=0?i+2+nx:-1}
+  return [...new Set(out)];
+}
+function showCodes(list){
+  $('codeList').innerHTML=list.length?list.map(c=>`<div class="code"><b>${c}</b>${MEAN[c]||'See a mechanic or search this code'}</div>`).join(''):'<div class="code">No warning codes. All clear.</div>';
+}
+$('scanBtn').onclick=async()=>{
+  if(mode!=='on'){$('codeList').textContent='Connect to the car first.';return}
+  $('codeList').textContent='Scanning…';showCodes(parseCodes(await send('03',5000)));
+};
+let armed=0;
+$('clearBtn').onclick=async()=>{
+  if(!armed){armed=1;$('clearBtn').textContent='Tap again to clear';setTimeout(()=>{armed=0;$('clearBtn').textContent='Clear codes'},3000);return}
+  armed=0;$('clearBtn').textContent='Clear codes';
+  if(mode==='on'){await send('04',5000)}
+  showCodes([]);toast('Codes cleared');
+};
+
+
+/* ---- settings ---- */
+function fillSet(){$('sName').value=cfg.name;$('sVoice').checked=cfg.voice;$('sLimit').value=cfg.limit;$('sShift').value=cfg.shift;$('sHot').value=cfg.hot}
+function saveSet(){
+  cfg.name=$('sName').value.trim()||'Teja Char';cfg.voice=$('sVoice').checked;
+  cfg.limit=+$('sLimit').value||100;cfg.shift=+$('sShift').value||3000;cfg.hot=+$('sHot').value||105;
+  store.set('cfg2',cfg);applyName();$('limitTxt').textContent=`Alert at ${cfg.limit} km/h`;render();
+}
+['sName','sVoice','sLimit','sShift','sHot'].forEach(i=>$(i).addEventListener('change',saveSet));
+$('setBtn').onclick=()=>{fillSet();$('setSheet').classList.add('open')};
+$('setDone').onclick=()=>{saveSet();$('setSheet').classList.remove('open')};
+$('codesBtn').onclick=()=>$('codeSheet').classList.add('open');
+$('codeDone').onclick=()=>$('codeSheet').classList.remove('open');
+$('tripBtn').onclick=()=>{trip={t:0,d:0,max:0};store.set('trip',trip);tickTrip();toast('Trip reset')};
+/* iPad only allows voice and location after a tap, so unlock both on the first tap */
+let unlocked=false,lastFix=store.get('lastFix',null),watchId=null;
+function unlock(){
+  if(unlocked)return;unlocked=true;
+  try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}
+  if(navigator.geolocation){try{watchId=navigator.geolocation.watchPosition(p=>{lastFix={lat:p.coords.latitude,lng:p.coords.longitude,at:Date.now()};store.set('lastFix',lastFix)},()=>{},{enableHighAccuracy:true,maximumAge:30000})}catch(e){}}
+}
+document.addEventListener('pointerdown',unlock,{once:true});
+$('startBtn').onclick=()=>{unlock();connect()};
+
+/* keep the screen awake while driving */
+async function wake(){try{await navigator.wakeLock?.request('screen')}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')wake()});
+document.addEventListener('click',wake,{once:true});
+
+applyName();$('limitTxt').textContent=`Alert at ${cfg.limit} km/h`;
+const p=store.get('park',null);
+$('wsub').textContent=p?'Your Brezza is ready. Last parking spot is saved.':'Your Brezza is ready when you are.';
+showPark();render();tickTrip();clock();
+setInterval(clock,10000);setInterval(tickTrip,1000);
+autoReconnect();
+}
+</script>
+</body>
+</html>
