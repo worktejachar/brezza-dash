@@ -525,7 +525,7 @@ function onDisconnect(){
   if(engine){
     /* a short Bluetooth drop while driving should not end the trip */
     link='lost';status('','Reconnecting…');
-    clearTimeout(lostT);lostT=setTimeout(()=>{if(link!=='on'){link='none';engineOff();status('','Car off')}},45000);
+    clearTimeout(lostT);const check=()=>{if(document.visibilityState!=='visible'){lostT=setTimeout(check,15000);return}if(link!=='on'){link='none';engineOff();status('','Car off')}};lostT=setTimeout(check,45000);
   }else{link='none';status('','Car off')}
   autoReconnect();
 }
@@ -610,7 +610,7 @@ function unlock(){
   try{navigator.wakeLock?.request('screen')}catch(e){}
 }
 document.addEventListener('pointerdown',unlock,{once:true});
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){try{navigator.wakeLock?.request('screen')}catch(e){}flush()}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){try{navigator.wakeLock?.request('screen')}catch(e){}lastTick=Date.now();flush();if(link!=='on')autoReconnect()}});
 $('startBtn').onclick=()=>{unlock();connect()};
 
 applyName();$('limitTxt').textContent=`Alert at ${cfg.limit} km/h`;
