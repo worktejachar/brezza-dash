@@ -238,7 +238,7 @@ const cfg=Object.assign({name:'Teja Char',voice:true,limit:100,shift:3000,hot:10
 const CLOUD={url:'https://tovoxilfszwpbpnflclw.supabase.co/rest/v1/',key:'sb_publishable_fh3d5Qi3HlDHLVb9OWW-cA_-lnoaZpx'};
 let carKey=store.get('carKey',null);
 if(!carKey){const a=new Uint8Array(18);crypto.getRandomValues(a);carKey='bz'+[...a].map(b=>b.toString(16).padStart(2,'0')).join('');store.set('carKey',carKey)}
-const PHONE_URL=location.href.replace(/[#?].*$/,'').replace(/index\.html$/,'').replace(/\/?$/,'/')+'phone.html#k='+carKey;
+const PHONE_URL=location.href.replace(/[#?].*$/,'').replace(/index\.html$/,'').replace(/\/?$/,'/')+'phone.html?k='+carKey;
 function api(path,opt={}){
   return fetch(CLOUD.url+path,{...opt,headers:{apikey:CLOUD.key,'Content-Type':'application/json','x-car-key':carKey,Prefer:'resolution=merge-duplicates,return=minimal',...(opt.headers||{})}});
 }

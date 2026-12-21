@@ -101,6 +101,8 @@ a{color:var(--acc)}
 <section id="pair" hidden>
   <h2>Connect to your car</h2>
   <p class="cap">On the iPad in your car, tap <b>Connect phone</b> and scan the code with this phone's camera.</p>
+  <p class="cap">Or paste the link from the iPad here:</p>
+  <form id="codeForm" style="display:flex;gap:8px;max-width:420px;margin:12px auto"><input id="codeIn" aria-label="Link or code from the iPad" placeholder="Paste link from iPad" style="flex:1;font:inherit;font-size:16px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px"><button class="go">Connect</button></form>
   <p class="cap">Then in Safari tap Share, then <b>Add to Home Screen</b>, so My Brezza opens like an app.</p>
 </section>
 
@@ -111,9 +113,10 @@ a{color:var(--acc)}
 const $=id=>document.getElementById(id);
 const API='https://tovoxilfszwpbpnflclw.supabase.co/rest/v1/',KEY='sb_publishable_fh3d5Qi3HlDHLVb9OWW-cA_-lnoaZpx';
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
-const m=location.hash.match(/k=([a-z0-9]{20,64})/);
-if(m){ls.set('bz_carKey',m[1]);history.replaceState(null,'',location.pathname)}
-const carKey=ls.get('bz_carKey');
+/* the code lives in the address (?k=) so a Home Screen icon keeps it; iPhone gives Home Screen apps their own storage */
+const m=(location.search+location.hash).match(/k=([a-z0-9]{20,64})/);
+if(m){ls.set('bz_carKey',m[1]);if(!location.search.includes('k='))history.replaceState(null,'',location.pathname+'?k='+m[1])}
+const carKey=m?m[1]:ls.get('bz_carKey');
 addEventListener('hashchange',()=>{if(/k=/.test(location.hash))location.reload()});
 const hasMap=()=>!!window.L;
 const noMap=id=>{$(id).innerHTML='<p class="cap" style="padding:16px">Map could not load. Check your internet and tap Refresh.</p>'};
@@ -126,6 +129,7 @@ const dur=s=>{const m=Math.round(s/60);return m<60?m+' min':Math.floor(m/60)+' h
 const ago=t=>{const s=(Date.now()-new Date(t))/1000;return s<60?'just now':s<3600?Math.round(s/60)+' min ago':s<86400?Math.round(s/3600)+' h ago':Math.round(s/86400)+' days ago'};
 const tile=(v,l)=>`<div><div class="v num">${v}</div><div class="cap">${l}</div></div>`;
 
+$('codeForm').addEventListener('submit',e=>{e.preventDefault();const k=($('codeIn').value.match(/(bz[a-z0-9]{18,62})/)||[])[1];if(k)location.href=location.pathname+'?k='+k;else $('codeIn').value='That code does not look right'});
 if(!carKey){$('pair').hidden=false;document.querySelectorAll('#live,#listView,.card').forEach(e=>e.hidden=true)}
 else{
   /* ---- live car ---- */
