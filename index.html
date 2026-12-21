@@ -195,16 +195,17 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.35fr) m
 </main>
 
 <style>
-.strip{display:flex;align-items:center;gap:22px;padding:10px 20px;margin:0 32px 18px;flex-wrap:wrap;background:linear-gradient(90deg,#00e5ff0c,#00e5ff03);border:1px solid #00e5ff22}
+.strip{display:flex;align-items:center;gap:16px;padding:10px 16px;margin:0 32px 18px;flex-wrap:nowrap;background:linear-gradient(90deg,#00e5ff0c,#00e5ff03);border:1px solid #00e5ff22}
 .trip{display:flex;gap:22px;align-items:baseline}
 .trip .v{font:300 22px/1 "Inter Tight",sans-serif}
 .trip .cap{font-size:12px}
 #driveH{font-size:12px;color:var(--acc);margin:0;font-weight:600;align-self:center}
-#parkTxt{flex:1;font-size:13px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:120px}
+#parkTxt{flex:1;font-size:13px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 #parkTxt a{color:var(--acc)}
-.acts{display:flex;gap:8px;flex-wrap:wrap}
-.acts button{min-height:40px;padding:0 16px;font-size:14px}
-@media(max-width:900px){.strip{gap:12px}}
+.acts{display:flex;gap:6px;flex-wrap:nowrap;flex:none}
+.acts button{min-height:42px;padding:0 12px;font-size:14px}
+.trip{gap:16px}
+@media(max-width:1000px){.strip{flex-wrap:wrap}#parkTxt{display:none}}
 </style>
 <section class="strip hud">
   <h3 id="driveH">Current drive</h3>
