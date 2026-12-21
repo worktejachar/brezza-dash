@@ -132,6 +132,7 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) mi
     <div id="parkTxt">Saved automatically when you switch the car off.</div>
   </div>
   <div class="acts">
+    <button id="histBtn">Trip history</button>
     <button id="codesBtn">Warning codes</button>
     <button id="setBtn">Settings</button>
     <button id="tripBtn">Reset trip</button>
@@ -160,6 +161,30 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) mi
     <div class="row"><label for="sShift">Shift-up light (RPM)</label><input type="number" id="sShift" min="1500" max="6500" step="100"></div>
     <div class="row"><label for="sHot">Coolant alert (°C)</label><input type="number" id="sHot" min="90" max="125"></div>
     <div class="btns"><button id="setDone" class="go">Done</button></div>
+  </div>
+</div>
+<style>
+#histSheet .box{width:min(860px,100%)}
+.trow{display:grid;grid-template-columns:minmax(0,1.3fr) repeat(3,minmax(0,1fr));gap:10px;align-items:center;padding:12px 6px;border-bottom:1px solid var(--line);cursor:pointer;border-radius:10px}
+.trow:hover,.trow:focus-visible{background:#071a30}
+.trow b{display:block;font-weight:500}
+.trow .cap{font-size:13px}
+#map{height:min(52vh,420px);border-radius:14px;border:1px solid var(--line);background:#050b14;margin:10px 0}
+.tstats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:8px 0}
+.tstats .v{font-size:22px;font-weight:300}
+#tripLinks a{color:var(--cool)}
+@media(max-width:560px){.trow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.tstats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<div class="sheet" id="histSheet">
+  <div class="box">
+    <h2 id="histTitle">Trip history</h2>
+    <div id="histList"></div>
+    <div id="histDetail" hidden>
+      <div class="tstats" id="tripStats"></div>
+      <div id="map"></div>
+      <div id="tripLinks" class="cap"></div>
+    </div>
+    <div class="btns"><button id="histBack" hidden>All trips</button><button id="histDone" class="go">Close</button></div>
   </div>
 </div>
 <div class="sheet" id="codeSheet">
@@ -208,13 +233,13 @@ function render(){
 }
 function once(key,cond,msg){if(cond&&!alerted[key]){alerted[key]=1;toast(msg);say(msg)}else if(!cond)alerted[key]=0}
 function checkAlerts(){
-  once('spd',D.spd>=cfg.limit+2,`Speed ${Math.round(D.spd)}. Ease off, ${cfg.name}.`);
+  once('spd',D.spd>=cfg.limit+2&&(cur&&!alerted.spd?(cur.over++,true):true),`Speed ${Math.round(D.spd)}. Ease off, ${cfg.name}.`);
   once('hot',D.cool!=null&&D.cool>=cfg.hot,`Engine running hot, ${Math.round(D.cool)} degrees.`);
   once('bat',D.volt!=null&&D.rpm>500&&D.volt<12.8,`Battery charging is low, ${D.volt?.toFixed(1)} volts.`);
 }
 function tickTrip(){
   const now=Date.now(),dt=(now-lastTick)/1000;lastTick=now;
-  if(mode!=='off'&&D.rpm>300){trip.t+=dt;trip.d+=D.spd*dt/3600;trip.max=Math.max(trip.max,D.spd)}
+  if(mode!=='off'&&D.rpm>300){trip.t+=dt;trip.d+=D.spd*dt/3600;trip.max=Math.max(trip.max,D.spd);if(cur){cur.dist+=D.spd*dt/3600;cur.max=Math.max(cur.max,D.spd);cur.drive+=dt}}
   const m=Math.floor(trip.t/60);$('tTime').textContent=Math.floor(m/60)+':'+String(m%60).padStart(2,'0');
   $('tDist').textContent=trip.d.toFixed(1);$('tAvg').textContent=trip.t>60?Math.round(trip.d/(trip.t/3600)):0;$('tMax').textContent=Math.round(trip.max);
   store.set('trip',trip);
@@ -286,13 +311,13 @@ async function link(d){
 }
 function carOn(){
   status('on','Connected');applyName();$('welcome').classList.add('gone');
-  lastTick=Date.now();
+  lastTick=Date.now();startTrip();
   say(`${greetWord()}, ${cfg.name}. Welcome back. All systems ready.`);
   toast(`Welcome, ${cfg.name}`);
 }
 function carOff(){
   polling=false;status('off','Car off');D.spd=D.rpm=0;render();
-  savePark();say(`Goodbye, ${cfg.name}. Parking spot saved.`);
+  savePark();endTrip();say(`Goodbye, ${cfg.name}. Parking spot saved.`);
   autoReconnect();
 }
 async function connect(){
@@ -317,6 +342,81 @@ async function autoReconnect(){
   try{await link(dev)}catch(e){rcT=setTimeout(autoReconnect,5000)}
 }
 
+/* ---- trip history (kept on this iPad) ---- */
+let cur=store.get('curTrip',null),saveT=0;
+const loadTrips=()=>store.get('trips',[]);
+function startTrip(){
+  if(cur)endTrip();
+  cur={id:Date.now(),start:Date.now(),end:null,pts:[],dist:0,max:0,drive:0,over:0,codes:[]};
+  if(lastFix&&Date.now()-lastFix.at<120000)cur.pts.push([+lastFix.lat.toFixed(6),+lastFix.lng.toFixed(6),0,Date.now()]);
+  store.set('curTrip',cur);
+}
+function far(a,b){const R=6371e3,r=Math.PI/180,dx=(b[1]-a[1])*r*Math.cos(a[0]*r),dy=(b[0]-a[0])*r;return Math.hypot(dx,dy)*R}
+function addPoint(f){
+  if(!cur)return;const p=[+f.lat.toFixed(6),+f.lng.toFixed(6),Math.round(D.spd),Date.now()],last=cur.pts[cur.pts.length-1];
+  if(last&&far(last,p)<25&&p[3]-last[3]<30000)return;
+  cur.pts.push(p);
+  if(Date.now()-saveT>15000){saveT=Date.now();store.set('curTrip',cur)}
+}
+function endTrip(){
+  if(!cur)return;
+  cur.end=cur.end||Date.now();
+  if(lastFix&&Date.now()-lastFix.at<120000)cur.pts.push([+lastFix.lat.toFixed(6),+lastFix.lng.toFixed(6),0,Date.now()]);
+  if(cur.drive>20||cur.pts.length>2){
+    const all=loadTrips();all.unshift(cur);
+    let list=all.slice(0,150);
+    for(;;){try{localStorage.setItem('bz_trips',JSON.stringify(list));break}catch(e){if(list.length<5)break;list=list.slice(0,Math.floor(list.length*.8))}}
+  }
+  cur=null;store.set('curTrip',null);
+}
+/* a trip left open (app closed while driving) is closed at its last point */
+if(cur&&(cur.pts.length||cur.drive)){cur.end=(cur.pts[cur.pts.length-1]||[0,0,0,cur.start])[3];const keep=cur;cur=null;const all=loadTrips();all.unshift(keep);store.set('trips',all.slice(0,150));store.set('curTrip',null)}else cur=null;
+
+const fmtT=t=>new Date(t).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});
+const fmtD=t=>new Date(t).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+const dur=s=>{const m=Math.round(s/60);return m<60?m+' min':Math.floor(m/60)+' h '+(m%60)+' min'};
+function showHistory(){
+  const all=loadTrips();$('histTitle').textContent='Trip history';$('histDetail').hidden=true;$('histBack').hidden=true;$('histList').hidden=false;
+  $('histList').innerHTML=all.length?all.map((t,i)=>`<div class="trow" tabindex="0" data-i="${i}"><div><b>${fmtD(t.start)}</b><span class="cap">${fmtT(t.start)} to ${fmtT(t.end||t.start)}</span></div><div><b class="num">${t.dist.toFixed(1)} km</b><span class="cap">Distance</span></div><div><b class="num">${dur(((t.end||t.start)-t.start)/1000)}</b><span class="cap">Duration</span></div><div><b class="num">${Math.round(t.max)} km/h</b><span class="cap">Top speed</span></div></div>`).join(''):'<p class="cap">No trips yet. Each drive is saved here from engine start to engine off.</p>';
+  $('histSheet').classList.add('open');
+}
+$('histList').addEventListener('click',e=>{const r=e.target.closest('.trow');if(r)showTrip(+r.dataset.i)});
+$('histList').addEventListener('keydown',e=>{const r=e.target.closest('.trow');if(r&&e.key==='Enter')showTrip(+r.dataset.i)});
+let lmap=null,layer=null;
+function needLeaflet(){
+  if(window.L)return Promise.resolve();
+  return new Promise((ok,no)=>{const c=document.createElement('link');c.rel='stylesheet';c.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css';document.head.appendChild(c);const j=document.createElement('script');j.src='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';j.onload=ok;j.onerror=no;document.head.appendChild(j)});
+}
+async function showTrip(i){
+  const t=loadTrips()[i];if(!t)return;
+  $('histTitle').textContent=fmtD(t.start)+', '+fmtT(t.start)+' to '+fmtT(t.end||t.start);
+  $('histList').hidden=true;$('histDetail').hidden=false;$('histBack').hidden=false;
+  const avg=t.drive>60?t.dist/(t.drive/3600):0;
+  $('tripStats').innerHTML=[[t.dist.toFixed(1),'km'],[dur(((t.end||t.start)-t.start)/1000),'Duration'],[Math.round(avg),'Avg km/h'],[Math.round(t.max),'Top km/h']].map(([v,l])=>`<div class="tile"><div class="v num">${v}</div><div class="cap">${l}</div></div>`).join('');
+  const a=t.pts[0],b=t.pts[t.pts.length-1];
+  $('tripLinks').innerHTML=(a?`Start: <a href="https://maps.google.com/?q=${a[0]},${a[1]}" target="_blank" rel="noopener">open in Maps</a> · `:'')+(b?`Parked: <a href="https://maps.google.com/?q=${b[0]},${b[1]}" target="_blank" rel="noopener">open in Maps</a> · `:'')+`Speed alerts: ${t.over||0}`;
+  if(t.pts.length<2){$('map').innerHTML='<p class="cap" style="padding:16px">No route recorded for this trip. Allow location in Bluefy to record routes.</p>';return}
+  try{await needLeaflet()}catch(e){drawRoute(t);return}
+  if(!lmap){$('map').innerHTML='';lmap=L.map('map',{zoomControl:true});L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{maxZoom:19,attribution:'© OpenStreetMap © CARTO'}).addTo(lmap)}
+  if(layer)layer.remove();
+  const ll=t.pts.map(p=>[p[0],p[1]]);
+  layer=L.layerGroup([L.polyline(ll,{color:'#00a8ff',weight:5,opacity:.9}),L.circleMarker(ll[0],{radius:8,color:'#fff',fillColor:'#00a8ff',fillOpacity:1}).bindTooltip('Start '+fmtT(t.start)),L.circleMarker(ll[ll.length-1],{radius:8,color:'#fff',fillColor:'#ff3b3b',fillOpacity:1}).bindTooltip('Parked '+fmtT(t.end||t.start))]).addTo(lmap);
+  setTimeout(()=>{lmap.invalidateSize();lmap.fitBounds(L.latLngBounds(ll),{padding:[30,30]})},50);
+}
+/* offline: draw the route shape without map tiles */
+function drawRoute(t){
+  lmap=null;const el=$('map'),W=el.clientWidth||600,H=el.clientHeight||360,P=24;
+  const la=t.pts.map(p=>p[0]),lo=t.pts.map(p=>p[1]),k=Math.cos(la[0]*Math.PI/180);
+  const x0=Math.min(...lo),x1=Math.max(...lo),y0=Math.min(...la),y1=Math.max(...la);
+  const sc=Math.min((W-2*P)/(((x1-x0)*k)||1e-9),(H-2*P)/((y1-y0)||1e-9));
+  const ox=(W-2*P-(x1-x0)*k*sc)/2,oy=(H-2*P-(y1-y0)*sc)/2;const xy=t.pts.map(p=>[(P+ox+(p[1]-x0)*k*sc).toFixed(1),(H-P-oy-(p[0]-y0)*sc).toFixed(1)]);
+  const e=xy[xy.length-1];
+  el.innerHTML=`<svg width="${W}" height="${H}" style="display:block"><polyline points="${xy.map(q=>q.join(',')).join(' ')}" fill="none" stroke="#00a8ff" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${xy[0][0]}" cy="${xy[0][1]}" r="8" fill="#00a8ff" stroke="#fff" stroke-width="2"/><circle cx="${e[0]}" cy="${e[1]}" r="8" fill="#ff3b3b" stroke="#fff" stroke-width="2"/><text x="12" y="${H-10}" fill="#8a96a3" font-size="12">Route shape. Street map shows when the iPad has internet.</text></svg>`;
+}
+$('histBtn').onclick=showHistory;
+$('histBack').onclick=showHistory;
+$('histDone').onclick=()=>$('histSheet').classList.remove('open');
+
 /* ---- warning codes ---- */
 const MEAN={P0300:'Random misfire',P0301:'Cylinder 1 misfire',P0171:'Engine running lean',P0172:'Engine running rich',P0420:'Catalytic converter efficiency low',P0128:'Engine warming up too slowly (thermostat)',P0113:'Intake air temp sensor high',P0562:'Battery voltage low',P0500:'Vehicle speed sensor',P0335:'Crankshaft position sensor',P0340:'Camshaft position sensor',P0130:'Oxygen sensor circuit',P0505:'Idle control system'};
 function parseCodes(r){
@@ -331,7 +431,7 @@ function showCodes(list){
 }
 $('scanBtn').onclick=async()=>{
   if(mode!=='on'){$('codeList').textContent='Connect to the car first.';return}
-  $('codeList').textContent='Scanning…';showCodes(parseCodes(await send('03',5000)));
+  $('codeList').textContent='Scanning…';const cs=parseCodes(await send('03',5000));if(cur)cur.codes=cs;showCodes(cs);
 };
 let armed=0;
 $('clearBtn').onclick=async()=>{
@@ -360,7 +460,7 @@ let unlocked=false,lastFix=store.get('lastFix',null),watchId=null;
 function unlock(){
   if(unlocked)return;unlocked=true;
   try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}
-  if(navigator.geolocation){try{watchId=navigator.geolocation.watchPosition(p=>{lastFix={lat:p.coords.latitude,lng:p.coords.longitude,at:Date.now()};store.set('lastFix',lastFix)},()=>{},{enableHighAccuracy:true,maximumAge:30000})}catch(e){}}
+  if(navigator.geolocation){try{watchId=navigator.geolocation.watchPosition(p=>{lastFix={lat:p.coords.latitude,lng:p.coords.longitude,at:Date.now()};store.set('lastFix',lastFix);addPoint(lastFix)},()=>{},{enableHighAccuracy:true,maximumAge:30000})}catch(e){}}
 }
 document.addEventListener('pointerdown',unlock,{once:true});
 $('startBtn').onclick=()=>{unlock();connect()};
