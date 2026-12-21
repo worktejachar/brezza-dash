@@ -144,7 +144,7 @@ else{
       $('stateTxt').textContent=driving?'Driving now':'Parked';
       $('ago').textContent='Updated '+ago(s.updated_at);
       $('liveStats').innerHTML=driving?tile(Math.round(s.kmh??0),'km/h')+tile(s.trip_km!=null?(+s.trip_km).toFixed(1):'--','km this drive')+tile(s.kmpl!=null?(+s.kmpl).toFixed(1):'--','km/L now')+tile(s.coolant!=null?Math.round(s.coolant)+'°':'--','Coolant')
-        :tile(new Date(s.updated_at).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}),'Parked at')+tile(new Date(s.updated_at).toLocaleDateString(undefined,{day:'numeric',month:'short'}),'Date')+tile(s.volt!=null?(+s.volt).toFixed(1):'--','Battery V')+tile(s.fuel!=null?s.fuel+'%':'--','Fuel');
+        :tile(new Date(s.updated_at).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})+', '+new Date(s.updated_at).toLocaleDateString(undefined,{day:'numeric',month:'short'}),'Parked at')+tile(s.volt!=null?(+s.volt).toFixed(1):'--','Battery V')+tile(s.odo_km!=null?Math.round(s.odo_km).toLocaleString('en-IN'):'--','Odometer km')+tile(s.fuel!=null?Math.round(s.fuel)+'%':'--','Fuel left (est.)');
       if(s.lat!=null){
         const ll=[s.lat,s.lng];
         $('navBtn').href=`https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lng}&travelmode=walking`;

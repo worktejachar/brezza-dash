@@ -172,6 +172,7 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.35fr) m
     <div><div class="v num" id="tAvg">0</div><div class="cap">avg km/h</div></div>
     <div><div class="v num" id="tMax">0</div><div class="cap">top km/h</div></div>
   </div>
+  <div id="carInfo" class="cap" style="font-size:14px;color:#9fe9ff;font-weight:600;letter-spacing:.03em"></div>
   <div id="parkTxt">Parking spot saves when you switch the engine off.</div>
   <div class="acts">
     <button id="histBtn">Trips</button>
@@ -207,6 +208,11 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.35fr) m
     <div class="row"><label for="sService">Service every (km)</label><input type="number" id="sService" min="1000" max="20000" step="500"></div>
     <div class="row"><span>Distance since last service</span><span><b id="svcKm" class="num">0</b> km <button id="svcReset" style="margin-left:8px">Serviced today</button></span></div>
     <div class="row"><label for="sNight">Dim screen at night</label><input type="checkbox" id="sNight"></div>
+    <div class="row"><label for="sOdo">Odometer reading now (km)</label><input type="number" id="sOdo" min="0" max="999999" placeholder="from your cluster"></div>
+    <div class="row"><label for="sTank">Fuel tank size (litres)</label><input type="number" id="sTank" min="20" max="80"></div>
+    <div class="row"><span>Fuel left (estimated): <b id="fuelNow" class="num">not set</b></span><span><button id="fillBtn">Tank filled</button></span></div>
+    <div class="row"><label for="sRange">Range shown on your cluster (km)</label><span><input type="number" id="sRange" min="1" max="1500" style="width:90px"> <button id="rangeBtn">Match car</button></span></div>
+    <div class="row"><label for="sAdd">Added fuel (litres)</label><span><input type="number" id="sAdd" min="1" max="80" style="width:80px"> <button id="addBtn">Add</button></span></div>
     <div class="btns"><button id="setDone" class="go">Done</button></div>
   </div>
 </div>
@@ -266,7 +272,7 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.35fr) m
 {
 const $=id=>document.getElementById(id);
 const store={get(k,d){try{const v=localStorage.getItem('bz_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('bz_'+k,JSON.stringify(v));return true}catch(e){return false}}};
-const cfg=Object.assign({name:'Teja Char',voice:true,limit:100,shift:3000,hot:105,fuel:15,brk:120,service:10000,night2:false},store.get('cfg2',{}));
+const cfg=Object.assign({name:'Teja Char',voice:true,limit:100,shift:3000,hot:105,fuel:15,brk:120,service:10000,night2:false,tank:48},store.get('cfg2',{}));
 
 /* ---------- cloud (phone sync) ---------- */
 const CLOUD={url:'https://tovoxilfszwpbpnflclw.supabase.co/rest/v1/',key:'sb_publishable_fh3d5Qi3HlDHLVb9OWW-cA_-lnoaZpx'};
@@ -300,10 +306,23 @@ async function pushStatus(state,force){
   if(!force&&Date.now()-lastPush<15000)return;
   lastPush=Date.now();
   const f=lastFix||store.get('park',null);
-  const body={car_key:carKey,state,lat:f?.lat??null,lng:f?.lng??null,kmh:Math.round(D.spd),rpm:Math.round(D.rpm),coolant:D.cool,volt:D.volt,fuel:D.fuel==null?null:Math.round(D.fuel),trip_km:cur?+cur.dist.toFixed(2):null,fuel_l:cur?+(cur.fuel||0).toFixed(3):null,kmpl:D.eco!=null&&D.spd>5?+D.eco.toFixed(1):null,updated_at:new Date().toISOString()};
+  const body={car_key:carKey,state,lat:f?.lat??null,lng:f?.lng??null,kmh:Math.round(D.spd),rpm:Math.round(D.rpm),coolant:D.cool,volt:D.volt,fuel:D.fuel==null?null:Math.round(D.fuel),trip_km:cur?+cur.dist.toFixed(2):null,odo_km:odoTotal()!=null?Math.round(odoTotal()):null,fuel_left_l:fuelLeft()!=null?+fuelLeft().toFixed(1):null,fuel_l:cur?+(cur.fuel||0).toFixed(3):null,kmpl:D.eco!=null&&D.spd>5?+D.eco.toFixed(1):null,updated_at:new Date().toISOString()};
   try{const r=await api('car_status?on_conflict=car_key',{method:'POST',body:JSON.stringify(body)});if(r.ok){lastSync=Date.now();store.set('lastSync',lastSync);cloudPill()}}catch(e){}
 }
 addEventListener('online',()=>{flush();pushStatus(engine?'driving':'parked',true)});
+
+/* ---------- odometer, service, fuel left ---------- */
+const odoTotal=()=>{const o=store.get('obdOdo',null);if(o)return o+(cur?cur.dist:0);const b=store.get('odoBase',null);return b==null?null:b+store.get('odo',0)+(cur?cur.dist:0)};
+const fuelLeft=()=>{const f=store.get('fuelLeft',null);return f==null?null:Math.max(0,f-(cur&&cur.fuel?cur.fuel:0))};
+function avgKmpl(){const t=loadTrips(),f=t.reduce((a,x)=>a+(x.fuel||0),0),d=t.reduce((a,x)=>a+(x.fuel?x.dist:0),0);return f>1?d/f:15}
+function carInfo(){
+  const o=odoTotal(),since=store.get('odo',0)-store.get('svcBase',0)+(cur?cur.dist:0),due=Math.round(cfg.service-since),fl=fuelLeft(),parts=[];
+  parts.push(o!=null?`Odometer ${Math.round(o).toLocaleString('en-IN')} km`:'Odometer: set it in Settings');
+  parts.push(due>=0?`Service in ${due.toLocaleString('en-IN')} km`:`Service overdue by ${(-due).toLocaleString('en-IN')} km`);
+  parts.push(`Avg ${avgKmpl().toFixed(1)} km/L`);
+  if(fl!=null)parts.push(`Range ${Math.round(fl*avgKmpl())} km`);
+  $('carInfo').textContent=parts.join(' · ');
+}
 
 /* ---------- gauges ---------- */
 const TILES=[['cool','Coolant','°C'],['volt','Battery','V'],['eco','Mileage now','km/L'],['used','Fuel this drive','L'],['load','Engine load','%'],['fuel','Fuel level','%']];
@@ -336,12 +355,15 @@ function render(){
   D.lph=null;
   if(engine&&D.rpm>300){const air=D.maf!=null?D.maf:(D.map!=null?(D.rpm/120)*0.85*0.001462*(D.map*1000)/(287*((D.iat??30)+273.15))*1000:null);if(air!=null)D.lph=air/14.7/745*3600}
   D.used=cur&&cur.fuel?cur.fuel:null;
-  const moving=D.lph!=null&&spd>5;D.eco=moving?Math.min(spd/D.lph,99):D.lph;
-  $('u_eco').textContent=moving?'km/L':'L/h';
+  const fl=fuelLeft(),estF=(typeof noData!=='undefined'&&noData.has('2F'))||D.fuelReal==null;
+  if(estF&&fl!=null){D.fuel=fl/cfg.tank*100;$('t_fuel').querySelector('.cap').textContent='Fuel left (est.)'}
+  const moving=D.lph!=null&&spd>5;
+  D.eco=moving?Math.min(spd/D.lph,99):(cur&&cur.fuel>0.02&&cur.dist>0.2?cur.dist/cur.fuel:null);
+  $('u_eco').textContent='km/L';$('t_eco').querySelector('.cap').textContent=moving?'Mileage now':'Mileage this drive';
   const fmt={volt:v=>v.toFixed(1),cool:v=>Math.round(v),iat:v=>Math.round(v),load:v=>Math.round(v),thr:v=>Math.round(v),fuel:v=>Math.round(v),eco:v=>v.toFixed(1),used:v=>v.toFixed(2)};
   const RNG={cool:[40,120],volt:[11,15],eco:[0,25],used:[0,5],load:[0,100],fuel:[0,100]};
   for(const [k] of TILES){const r=RNG[k],v=D[k];$('b_'+k).style.width=v==null?'0':Math.max(0,Math.min(1,(v-r[0])/(r[1]-r[0])))*100+'%'}
-  for(const [k] of TILES)$('v_'+k).textContent=D[k]==null?(k==='fuel'&&noData.has('2F')?'n/a':'--'):fmt[k](D[k]);
+  for(const [k] of TILES)$('v_'+k).textContent=D[k]==null?(k==='fuel'&&noData.has('2F')?'set':'--'):fmt[k](D[k]);
   $('t_cool').classList.toggle('hot',D.cool!=null&&D.cool>=cfg.hot);
   $('t_volt').classList.toggle('hot',D.volt!=null&&(D.volt<11.9||(engine&&Date.now()-engineAt>90000&&D.volt<12.8)));
   $('t_fuel').classList.toggle('hot',D.fuel!=null&&D.fuel<=cfg.fuel);
@@ -372,6 +394,7 @@ function tickTrip(){
   $('tDist').textContent=t?t.dist.toFixed(1):'0.0';
   $('tAvg').textContent=t&&t.drive>60?Math.round(t.dist/(t.drive/3600)):0;
   $('tMax').textContent=t?Math.round(t.max):0;
+  carInfo();
   if(engine)pushStatus('driving');
 }
 function clock(){const d=new Date();$('clock').textContent=d.getHours().toString().padStart(2,'0')+':'+d.getMinutes().toString().padStart(2,'0');nightDim()}
@@ -431,6 +454,8 @@ function endTrip(){
   if(t.drive>15||t.dist>0.05){
     saveTrips([t,...loadTrips()]);
     const total=store.get('odo',0)+t.dist;store.set('odo',total);
+    const f0=store.get('fuelLeft',null);if(f0!=null)store.set('fuelLeft',Math.max(0,f0-(t.fuel||0)));
+    const oo=store.get('obdOdo',null);if(oo)store.set('obdOdo',oo+t.dist);
     outbox.push(toCloud(t));store.set('outbox',outbox);flush();
   }
   tickTrip();
@@ -500,7 +525,7 @@ function send(cmd,ms=2500){
   return q=q.then(run,run);
 }
 function bytes(r,pid){const s=r.replace(/[\s>]/g,'').toUpperCase();const i=s.indexOf('41'+pid);if(i<0)return null;const h=s.slice(i+4);const o=[];for(let j=0;j+1<h.length&&o.length<4;j+=2)o.push(parseInt(h.substr(j,2),16));return o.some(isNaN)?null:o}
-const PIDS={'0B':b=>D.map=b[0],'10':b=>D.maf=(b[0]*256+b[1])/100,'0D':b=>D.spd=b[0],'0C':b=>D.rpm=(b[0]*256+b[1])/4,'05':b=>D.cool=b[0]-40,'04':b=>D.load=b[0]*100/255,'11':b=>D.thr=b[0]*100/255,'0F':b=>D.iat=b[0]-40,'2F':b=>D.fuel=b[0]*100/255};
+const PIDS={'0B':b=>D.map=b[0],'10':b=>D.maf=(b[0]*256+b[1])/100,'0D':b=>D.spd=b[0],'0C':b=>D.rpm=(b[0]*256+b[1])/4,'05':b=>D.cool=b[0]-40,'04':b=>D.load=b[0]*100/255,'11':b=>D.thr=b[0]*100/255,'0F':b=>D.iat=b[0]-40,'2F':b=>{D.fuel=D.fuelReal=b[0]*100/255}};
 const noData=new Set();
 async function readPid(p){
   if(noData.has(p))return false;
@@ -550,6 +575,7 @@ async function engineOn(){
   const v=D.volt?`Battery ${D.volt.toFixed(1)} volts. `:'';
   const svc=cfg.service-(store.get('odo',0)-store.get('svcBase',0));
   const codes=parseCodes(await send('03',5000));if(cur)cur.codes=codes;
+  try{const ob=bytes(await send('01A6',3000),'A6');if(ob){const km=((ob[0]*16777216)+(ob[1]<<16)+(ob[2]<<8)+ob[3])/10;if(km>100&&km<2000000)store.set('obdOdo',km)}}catch(e){}
   say(`${greetWord()}, ${cfg.name}. All systems online. ${v}${codes.length?`${codes.length} warning code${codes.length>1?'s':''} found. Check warning codes.`:'No warning codes. '}${svc<300?`Service due in ${Math.max(0,Math.round(svc))} kilometres.`:''}Drive safe.`);
   toast(`Welcome, ${cfg.name}`);
   pushStatus('driving',true);
@@ -639,13 +665,18 @@ $('syncNow').onclick=async()=>{await flush();await pushStatus(engine?'driving':'
 $('pairDone').onclick=()=>$('pairSheet').classList.remove('open');
 
 /* ---------- settings ---------- */
-const SET=[['sName','name','t'],['sVoice','voice','c'],['sLimit','limit','n'],['sShift','shift','n'],['sHot','hot','n'],['sFuel','fuel','n'],['sBreak','brk','n'],['sService','service','n'],['sNight','night2','c']];
-function fillSet(){for(const [id,k,t] of SET){if(t==='c')$(id).checked=cfg[k];else $(id).value=cfg[k]}$('svcKm').textContent=Math.round(store.get('odo',0)-store.get('svcBase',0))}
+const SET=[['sName','name','t'],['sVoice','voice','c'],['sLimit','limit','n'],['sShift','shift','n'],['sHot','hot','n'],['sFuel','fuel','n'],['sBreak','brk','n'],['sService','service','n'],['sNight','night2','c'],['sTank','tank','n']];
+function fillSet(){for(const [id,k,t] of SET){if(t==='c')$(id).checked=cfg[k];else $(id).value=cfg[k]}$('svcKm').textContent=Math.round(store.get('odo',0)-store.get('svcBase',0));const o=odoTotal();$('sOdo').value=o?Math.round(o):'';fuelTxt()}
 function saveSet(){
   for(const [id,k,t] of SET){if(t==='c')cfg[k]=$(id).checked;else if(t==='t')cfg[k]=$(id).value.trim()||'Teja Char';else{const v=+$(id).value;if(v>0)cfg[k]=v}}
   store.set('cfg2',cfg);applyName();$('limitTxt').textContent=`Alert at ${cfg.limit} km/h`;nightDim();render();
 }
 SET.forEach(([id])=>$(id).addEventListener('change',saveSet));
+function fuelTxt(){const f=fuelLeft();$('fuelNow').textContent=f==null?'not set':`${f.toFixed(1)} L (${Math.round(f/cfg.tank*100)}%)`}
+$('sOdo').addEventListener('change',()=>{const v=+$('sOdo').value;if(v>0){store.set('obdOdo',null);store.set('odoBase',v-store.get('odo',0)-(cur?cur.dist:0));carInfo();toast('Odometer set to '+v.toLocaleString('en-IN')+' km')}});
+$('fillBtn').onclick=()=>{store.set('fuelLeft',cfg.tank+(cur&&cur.fuel?cur.fuel:0));fuelTxt();carInfo();render();toast('Tank marked full')};
+$('rangeBtn').onclick=()=>{const r=+$('sRange').value;if(!(r>0))return;store.set('fuelLeft',r/avgKmpl()+(cur?.fuel||0));store.set('rangeCal',{r,at:Date.now()});$('sRange').value='';fuelTxt();carInfo();render();toast('Range matched to your car: '+r+' km')};
+$('addBtn').onclick=()=>{const v=+$('sAdd').value;if(!(v>0))return;const f=store.get('fuelLeft',null);store.set('fuelLeft',Math.min(cfg.tank+(cur?.fuel||0),(f??0)+v));$('sAdd').value='';fuelTxt();carInfo();render();toast(v+' L added')};
 $('svcReset').onclick=()=>{store.set('svcBase',store.get('odo',0));fillSet();toast('Service distance reset')};
 $('setBtn').onclick=()=>{fillSet();$('setSheet').classList.add('open')};
 $('setDone').onclick=()=>{saveSet();$('setSheet').classList.remove('open')};
