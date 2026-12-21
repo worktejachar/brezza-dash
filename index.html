@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Brezza">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
 <title>Brezza dashboard</title>
 <meta name="claude:search" content="A full-screen car dashboard for an iPad mounted in a car. It greets the driver by name, reads live engine data from a Bluetooth OBD dongle and shows speed, RPM, coolant temperature, battery voltage and trip stats as large gauges. It saves where the car was parked, reads and clears warning codes. Dark instrument-cluster look, like a digital car cockpit.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -53,12 +56,15 @@ header{display:flex;align-items:center;gap:14px;padding:14px 22px;border-bottom:
 .on .dot{background:var(--ok);box-shadow:0 0 10px var(--ok)}
 .demo .dot{background:var(--warn)}
 #clock{font-size:22px;font-weight:300}
-#toast{position:fixed;top:72px;left:50%;transform:translate(-50%,-20px);opacity:0;z-index:15;background:var(--acc);color:#fff;font-weight:600;padding:12px 22px;border-radius:14px;transition:.3s;max-width:90vw;text-align:center}
+#toast{position:fixed;top:72px;left:50%;transform:translate(-50%,-20px);opacity:0;z-index:30;background:var(--acc);color:#001428;font-weight:600;padding:12px 22px;border-radius:14px;transition:.3s;max-width:90vw;text-align:center}
+body.night{filter:brightness(.85)}
+#spdSrc{font-size:12px;color:var(--warn)}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 </style>
 <header>
   <div id="hello">Good evening, <span id="hname">Teja Char</span></div>
   <div class="pill" id="status"><i class="dot"></i><span id="stxt">Not connected</span></div>
+  <div class="pill" id="cloud"><i class="dot"></i><span id="ctxt">Phone sync off</span></div>
   <div id="clock" class="num">--:--</div>
 </header>
 <div id="toast"></div>
@@ -98,7 +104,7 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) mi
   </div>
   <div class="speed">
     <div id="spd" class="num">0</div>
-    <div class="cap">km/h</div>
+    <div class="cap">km/h <span id="spdSrc"></span></div>
     <div class="bar"><i id="spdBar"></i></div>
     <div class="cap" id="limitTxt">Alert at 100 km/h</div>
   </div>
@@ -119,7 +125,7 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) mi
 </style>
 <section class="strip">
   <div class="card">
-    <h3>This trip</h3>
+    <h3 id="driveH">Current drive</h3>
     <div class="trip">
       <div><div class="v num" id="tTime">0:00</div><div class="cap">Time</div></div>
       <div><div class="v num" id="tDist">0.0</div><div class="cap">km</div></div>
@@ -135,7 +141,7 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) mi
     <button id="histBtn">Trip history</button>
     <button id="codesBtn">Warning codes</button>
     <button id="setBtn">Settings</button>
-    <button id="tripBtn">Reset trip</button>
+    <button id="pairBtn">Connect phone</button>
   </div>
 </section>
 
@@ -160,6 +166,11 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) mi
     <div class="row"><label for="sLimit">Speed alert (km/h)</label><input type="number" id="sLimit" min="20" max="200"></div>
     <div class="row"><label for="sShift">Shift-up light (RPM)</label><input type="number" id="sShift" min="1500" max="6500" step="100"></div>
     <div class="row"><label for="sHot">Coolant alert (°C)</label><input type="number" id="sHot" min="90" max="125"></div>
+    <div class="row"><label for="sFuel">Low fuel alert (%)</label><input type="number" id="sFuel" min="5" max="40"></div>
+    <div class="row"><label for="sBreak">Rest reminder after (minutes)</label><input type="number" id="sBreak" min="30" max="300" step="15"></div>
+    <div class="row"><label for="sService">Service every (km)</label><input type="number" id="sService" min="1000" max="20000" step="500"></div>
+    <div class="row"><span>Distance since last service</span><span><b id="svcKm" class="num">0</b> km <button id="svcReset" style="margin-left:8px">Serviced today</button></span></div>
+    <div class="row"><label for="sNight">Dim screen at night</label><input type="checkbox" id="sNight"></div>
     <div class="btns"><button id="setDone" class="go">Done</button></div>
   </div>
 </div>
@@ -178,6 +189,7 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) mi
 <div class="sheet" id="histSheet">
   <div class="box">
     <h2 id="histTitle">Trip history</h2>
+    <div class="tstats" id="lifeStats"></div>
     <div id="histList"></div>
     <div id="histDetail" hidden>
       <div class="tstats" id="tripStats"></div>
@@ -185,6 +197,21 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) mi
       <div id="tripLinks" class="cap"></div>
     </div>
     <div class="btns"><button id="histBack" hidden>All trips</button><button id="histDone" class="go">Close</button></div>
+  </div>
+</div>
+<style>
+#qr{background:#fff;padding:12px;border-radius:14px;width:max-content;margin:12px auto}
+#qr img,#qr canvas{display:block}
+#pairLink{word-break:break-all;font-size:13px;color:var(--dim);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;margin:8px 0}
+</style>
+<div class="sheet" id="pairSheet">
+  <div class="box">
+    <h2>Connect your phone</h2>
+    <p class="cap">Scan this with your phone camera. Your phone then shows where the car is, every trip, route and speed. Only devices with this code can see your data.</p>
+    <div id="qr"></div>
+    <div id="pairLink"></div>
+    <p class="cap" id="syncInfo"></p>
+    <div class="btns"><button id="copyLink">Copy link</button><button id="syncNow">Sync now</button><button id="pairDone" class="go">Done</button></div>
   </div>
 </div>
 <div class="sheet" id="codeSheet">
@@ -202,181 +229,183 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) mi
 <script>
 {
 const $=id=>document.getElementById(id);
-const store={get(k,d){try{const v=localStorage.getItem('bz_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('bz_'+k,JSON.stringify(v))}catch(e){}}};
-const cfg=Object.assign({name:'Teja Char',voice:true,limit:100,shift:3000,hot:105},store.get('cfg2',{}));
+const store={get(k,d){try{const v=localStorage.getItem('bz_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('bz_'+k,JSON.stringify(v));return true}catch(e){return false}}};
+const cfg=Object.assign({name:'Teja Char',voice:true,limit:100,shift:3000,hot:105,fuel:15,brk:120,service:10000,night:true},store.get('cfg2',{}));
 
-const TILES=[['cool','Coolant','°C'],['volt','Battery','V'],['load','Engine load','%'],['thr','Throttle','%'],['iat','Intake air','°C'],['fuel','Fuel level','%']];
-$('tiles').innerHTML=TILES.map(([k,l,u])=>`<div class="tile" id="t_${k}"><div class="v num"><span id="v_${k}">--</span><small>${u}</small></div><div class="cap">${l}</div></div>`).join('');
+/* ---------- cloud (phone sync) ---------- */
+const CLOUD={url:'https://tovoxilfszwpbpnflclw.supabase.co/rest/v1/',key:'sb_publishable_fh3d5Qi3HlDHLVb9OWW-cA_-lnoaZpx'};
+let carKey=store.get('carKey',null);
+if(!carKey){const a=new Uint8Array(18);crypto.getRandomValues(a);carKey='bz'+[...a].map(b=>b.toString(16).padStart(2,'0')).join('');store.set('carKey',carKey)}
+const PHONE_URL=location.href.replace(/[#?].*$/,'').replace(/index\.html$/,'').replace(/\/?$/,'/')+'phone.html#k='+carKey;
+function api(path,opt={}){
+  return fetch(CLOUD.url+path,{...opt,headers:{apikey:CLOUD.key,'Content-Type':'application/json','x-car-key':carKey,Prefer:'resolution=merge-duplicates,return=minimal',...(opt.headers||{})}});
+}
+let outbox=store.get('outbox',[]),lastSync=store.get('lastSync',0),syncing=false;
+function cloudPill(){
+  const c=$('cloud');const n=outbox.length;
+  c.className='pill'+(n?'':lastSync?' on':'');
+  $('ctxt').textContent=n?`${n} trip${n>1?'s':''} waiting to sync`:lastSync?'Phone synced':'Phone sync ready';
+}
+async function flush(){
+  if(syncing||!outbox.length||!navigator.onLine){cloudPill();return}
+  syncing=true;
+  try{
+    while(outbox.length){
+      const r=await api('trips?on_conflict=id',{method:'POST',body:JSON.stringify(outbox[0])});
+      if(!r.ok)throw new Error(r.status);
+      outbox.shift();store.set('outbox',outbox);lastSync=Date.now();store.set('lastSync',lastSync);
+    }
+  }catch(e){}
+  syncing=false;cloudPill();
+}
+let lastPush=0;
+async function pushStatus(state,force){
+  if(!navigator.onLine)return;
+  if(!force&&Date.now()-lastPush<15000)return;
+  lastPush=Date.now();
+  const f=lastFix||store.get('park',null);
+  const body={car_key:carKey,state,lat:f?.lat??null,lng:f?.lng??null,kmh:Math.round(D.spd),rpm:Math.round(D.rpm),coolant:D.cool,volt:D.volt,fuel:D.fuel==null?null:Math.round(D.fuel),trip_km:cur?+cur.dist.toFixed(2):null,fuel_l:cur?+(cur.fuel||0).toFixed(3):null,kmpl:D.eco!=null&&D.spd>5?+D.eco.toFixed(1):null,updated_at:new Date().toISOString()};
+  try{const r=await api('car_status?on_conflict=car_key',{method:'POST',body:JSON.stringify(body)});if(r.ok){lastSync=Date.now();store.set('lastSync',lastSync);cloudPill()}}catch(e){}
+}
+addEventListener('online',()=>{flush();pushStatus(engine?'driving':'parked',true)});
+
+/* ---------- gauges ---------- */
+const TILES=[['cool','Coolant','°C'],['volt','Battery','V'],['eco','Mileage now','km/L'],['used','Fuel this drive','L'],['load','Engine load','%'],['fuel','Fuel level','%']];
+$('tiles').innerHTML=TILES.map(([k,l,u])=>`<div class="tile" id="t_${k}"><div class="v num"><span id="v_${k}">--</span><small id="u_${k}">${u}</small></div><div class="cap">${l}</div></div>`).join('');
 $('ticks').innerHTML=[0,1,2,3,4,5,6,7].map(n=>{const a=(135+n/7*270)*Math.PI/180;return `<text x="${(110+70*Math.cos(a)).toFixed(1)}" y="${(114+70*Math.sin(a)).toFixed(1)}">${n}</text>`}).join('');
 
-const D={spd:0,rpm:0,cool:null,volt:null,load:null,thr:null,iat:null,fuel:null};
-let mode='off',trip=store.get('trip',{t:0,d:0,max:0}),lastTick=Date.now(),alerted={};
+const D={spd:0,rpm:0,cool:null,volt:null,load:null,thr:null,iat:null,fuel:null,map:null,maf:null,lph:null,eco:null,used:null};
+let link='none',engine=false,gpsSpd=null,alerted={},lastTick=Date.now();
 
 function greetWord(){const h=new Date().getHours();return h<5?'Good night':h<12?'Good morning':h<17?'Good afternoon':'Good evening'}
-function applyName(){$('wname').textContent=cfg.name;$('hname').textContent=cfg.name;$('hello').firstChild.textContent=greetWord()+', ';}
-function say(t){if(!cfg.voice||!('speechSynthesis' in window))return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=.95;u.pitch=.9;speechSynthesis.speak(u)}catch(e){}}
-let tt;function toast(t){$('toast').textContent=t;$('toast').classList.add('show');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('show'),3500)}
-function status(m,t){mode=m;const s=$('status');s.className='pill'+(m==='on'?' on':'');$('stxt').textContent=t}
+function applyName(){$('wname').textContent=cfg.name;$('hname').textContent=cfg.name;$('hello').firstChild.textContent=greetWord()+', '}
+function say(t){if(!cfg.voice||!('speechSynthesis' in window))return;try{const u=new SpeechSynthesisUtterance(t);u.rate=.95;u.pitch=.95;u.lang='en-IN';speechSynthesis.speak(u)}catch(e){}}
+let tt;function toast(t,ms=4000){$('toast').textContent=t;$('toast').classList.add('show');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('show'),ms)}
+function alertMsg(t){toast(t);say(t)}
+function status(cls,t){$('status').className='pill'+(cls?' '+cls:'');$('stxt').textContent=t}
 
 function render(){
-  $('spd').textContent=Math.round(D.spd);
-  $('rpm').textContent=Math.round(D.rpm/10)*10;
-  const f=Math.min(D.rpm/7000,1);$('rpmArc').setAttribute('stroke-dasharray',`${(433.5*f).toFixed(1)} 578`);
-  $('rpmArc').setAttribute('stroke',D.rpm>=6000?'#ff3b3b':'#00a8ff');
-  $('shift').classList.toggle('on',D.rpm>=cfg.shift);
-  const sf=Math.min(D.spd/cfg.limit,1);$('spdBar').style.width=(sf*100)+'%';$('spdBar').style.background=D.spd>=cfg.limit?'#ff3b3b':'#00a8ff';
-  const fmt={volt:v=>v.toFixed(1),cool:v=>Math.round(v),iat:v=>Math.round(v),load:v=>Math.round(v),thr:v=>Math.round(v),fuel:v=>Math.round(v)};
-  for(const [k] of TILES){$('v_'+k).textContent=D[k]==null?'--':fmt[k](D[k])}
+  const obd=link==='on'&&engine;
+  const spd=obd?D.spd:(gpsSpd??0);
+  $('spd').textContent=Math.round(spd);
+  $('spdSrc').textContent=!obd&&gpsSpd!=null&&gpsSpd>2?'· GPS':'';
+  const rpm=link==='on'?D.rpm:0;
+  $('rpm').textContent=Math.round(rpm/10)*10;
+  const f=Math.min(rpm/7000,1);$('rpmArc').setAttribute('stroke-dasharray',`${(433.5*f).toFixed(1)} 578`);
+  $('rpmArc').setAttribute('stroke',rpm>=6000?'#ff3b3b':'#00a8ff');
+  $('shift').classList.toggle('on',engine&&rpm>=cfg.shift);
+  $('spdBar').style.width=Math.min(spd/cfg.limit,1)*100+'%';$('spdBar').style.background=spd>=cfg.limit?'#ff3b3b':'#00a8ff';
+  /* fuel: litres per hour from the air flow (MAF) or, on cars without it, from manifold pressure (K15 engine, 1462 cc) */
+  D.lph=null;
+  if(engine&&D.rpm>300){const air=D.maf!=null?D.maf:(D.map!=null?(D.rpm/120)*0.85*0.001462*(D.map*1000)/(287*((D.iat??30)+273.15))*1000:null);if(air!=null)D.lph=air/14.7/745*3600}
+  D.used=cur&&cur.fuel?cur.fuel:null;
+  const moving=D.lph!=null&&spd>5;D.eco=moving?Math.min(spd/D.lph,99):D.lph;
+  $('u_eco').textContent=moving?'km/L':'L/h';
+  const fmt={volt:v=>v.toFixed(1),cool:v=>Math.round(v),iat:v=>Math.round(v),load:v=>Math.round(v),thr:v=>Math.round(v),fuel:v=>Math.round(v),eco:v=>v.toFixed(1),used:v=>v.toFixed(2)};
+  for(const [k] of TILES)$('v_'+k).textContent=D[k]==null?(k==='fuel'&&noData.has('2F')?'n/a':'--'):fmt[k](D[k]);
   $('t_cool').classList.toggle('hot',D.cool!=null&&D.cool>=cfg.hot);
-  $('t_volt').classList.toggle('hot',D.volt!=null&&(D.volt<12||(D.rpm>500&&D.volt<13)));
-  checkAlerts();
+  $('t_volt').classList.toggle('hot',D.volt!=null&&(D.volt<11.9||(engine&&Date.now()-engineAt>90000&&D.volt<12.8)));
+  $('t_fuel').classList.toggle('hot',D.fuel!=null&&D.fuel<=cfg.fuel);
+  if(engine)checkAlerts(spd);
 }
-function once(key,cond,msg){if(cond&&!alerted[key]){alerted[key]=1;toast(msg);say(msg)}else if(!cond)alerted[key]=0}
-function checkAlerts(){
-  once('spd',D.spd>=cfg.limit+2&&(cur&&!alerted.spd?(cur.over++,true):true),`Speed ${Math.round(D.spd)}. Ease off, ${cfg.name}.`);
-  once('hot',D.cool!=null&&D.cool>=cfg.hot,`Engine running hot, ${Math.round(D.cool)} degrees.`);
-  once('bat',D.volt!=null&&D.rpm>500&&D.volt<12.8,`Battery charging is low, ${D.volt?.toFixed(1)} volts.`);
+let idleSince=0,breakAt=0,engineAt=0;
+function checkAlerts(spd){
+  /* speed: fires once, re-arms only after dropping 5 below the limit */
+  if(spd>=cfg.limit+2&&!alerted.spd){alerted.spd=1;if(cur)cur.over++;alertMsg(`Speed ${Math.round(spd)}. Ease off, ${cfg.name}.`)}
+  else if(spd<cfg.limit-5)alerted.spd=0;
+  if(D.cool!=null&&D.cool>=cfg.hot&&!alerted.hot){alerted.hot=1;alertMsg(`Engine running hot, ${Math.round(D.cool)} degrees. Pull over safely.`)}
+  else if(D.cool!=null&&D.cool<cfg.hot-5)alerted.hot=0;
+  if(D.volt!=null&&D.rpm>800&&D.volt<12.8&&Date.now()-engineAt>90000&&!alerted.bat){alerted.bat=1;alertMsg(`Battery is not charging well, ${D.volt.toFixed(1)} volts.`)}
+  if(D.fuel!=null&&D.fuel<=cfg.fuel&&!alerted.fuel){alerted.fuel=1;alertMsg(`Fuel is low, ${Math.round(D.fuel)} percent left.`)}
+  /* long idling */
+  if(D.rpm>300&&spd<2){if(!idleSince)idleSince=Date.now();else if(Date.now()-idleSince>300000&&!alerted.idle){alerted.idle=1;alertMsg('Engine idling for 5 minutes. Switch off to save fuel.')}}
+  else{idleSince=0;alerted.idle=0}
+  /* rest reminder */
+  if(cur&&cur.drive>=breakAt&&breakAt>0){breakAt+=cfg.brk*60;alertMsg(`You've been driving for ${Math.round(cur.drive/60)} minutes, ${cfg.name}. Time for a short break.`)}
 }
 function tickTrip(){
-  const now=Date.now(),dt=(now-lastTick)/1000;lastTick=now;
-  if(mode!=='off'&&D.rpm>300){trip.t+=dt;trip.d+=D.spd*dt/3600;trip.max=Math.max(trip.max,D.spd);if(cur){cur.dist+=D.spd*dt/3600;cur.max=Math.max(cur.max,D.spd);cur.drive+=dt}}
-  const m=Math.floor(trip.t/60);$('tTime').textContent=Math.floor(m/60)+':'+String(m%60).padStart(2,'0');
-  $('tDist').textContent=trip.d.toFixed(1);$('tAvg').textContent=trip.t>60?Math.round(trip.d/(trip.t/3600)):0;$('tMax').textContent=Math.round(trip.max);
-  store.set('trip',trip);
+  const now=Date.now(),dt=Math.min((now-lastTick)/1000,5);lastTick=now;
+  if(engine&&cur){cur.dist+=D.spd*dt/3600;cur.max=Math.max(cur.max,D.spd);cur.drive+=dt;if(D.lph!=null)cur.fuel=(cur.fuel||0)+D.lph*dt/3600}
+  const t=cur||loadTrips()[0];
+  $('driveH').textContent=cur?'Current drive':t?'Last drive':'Current drive';
+  const sec=t?(cur?cur.drive:(t.end-t.start)/1000):0,m=Math.floor(sec/60);
+  $('tTime').textContent=Math.floor(m/60)+':'+String(m%60).padStart(2,'0');
+  $('tDist').textContent=t?t.dist.toFixed(1):'0.0';
+  $('tAvg').textContent=t&&t.drive>60?Math.round(t.dist/(t.drive/3600)):0;
+  $('tMax').textContent=t?Math.round(t.max):0;
+  if(engine)pushStatus('driving');
 }
-function clock(){const d=new Date();$('clock').textContent=d.getHours().toString().padStart(2,'0')+':'+d.getMinutes().toString().padStart(2,'0')}
+function clock(){const d=new Date();$('clock').textContent=d.getHours().toString().padStart(2,'0')+':'+d.getMinutes().toString().padStart(2,'0');nightDim()}
+function nightDim(){const h=new Date().getHours();document.body.classList.toggle('night',cfg.night&&(h>=19||h<6))}
 
-/* ---- last parked ---- */
+/* ---------- location ---------- */
+let lastFix=store.get('lastFix',null),watching=false;
+function startGps(){
+  if(watching||!navigator.geolocation)return;watching=true;
+  navigator.geolocation.watchPosition(p=>{
+    lastFix={lat:p.coords.latitude,lng:p.coords.longitude,at:Date.now(),acc:p.coords.accuracy};
+    gpsSpd=p.coords.speed!=null&&p.coords.speed>=0?p.coords.speed*3.6:null;
+    store.set('lastFix',lastFix);addPoint(lastFix);if(!(link==='on'&&engine))render();
+  },e=>{if(e.code===1){watching=false;toast('Location is blocked. Allow it in Bluefy settings to save routes and parking.',6000)}},{enableHighAccuracy:true,maximumAge:5000,timeout:20000});
+}
 function showPark(){
   const p=store.get('park',null);
-  if(!p){$('parkTxt').textContent='Saved automatically when you switch the car off.';return}
-  const when=new Date(p.at);const a=document.createElement('a');
-  a.href=`https://maps.google.com/?q=${p.lat},${p.lng}`;a.target='_blank';a.rel='noopener';a.textContent='Open in Maps';
-  $('parkTxt').textContent=`${when.toLocaleDateString(undefined,{day:'numeric',month:'short'})}, ${when.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'})} · ${p.lat.toFixed(5)}, ${p.lng.toFixed(5)} · `;
+  if(!p){$('parkTxt').textContent='Saved automatically when you switch the engine off.';return}
+  const when=new Date(p.at),a=document.createElement('a');
+  a.href=`https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}`;a.target='_blank';a.rel='noopener';a.textContent='Open in Maps';
+  $('parkTxt').textContent=`${when.toLocaleDateString(undefined,{day:'numeric',month:'short'})}, ${when.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})} · ${p.lat.toFixed(5)}, ${p.lng.toFixed(5)} · `;
   $('parkTxt').appendChild(a);
 }
 function savePark(){
-  const keep=f=>{store.set('park',f);showPark();toast('Parking spot saved')};
-  if(lastFix&&Date.now()-lastFix.at<120000){keep({...lastFix,at:Date.now()});return}
-  if(!navigator.geolocation){if(lastFix)keep(lastFix);else toast('Location not available here');return}
-  navigator.geolocation.getCurrentPosition(pos=>{store.set('park',{lat:pos.coords.latitude,lng:pos.coords.longitude,at:Date.now()});showPark();toast('Parking spot saved')},()=>{if(lastFix)keep(lastFix);else toast('Could not get location for parking spot')},{enableHighAccuracy:true,timeout:15000});
+  const keep=f=>{store.set('park',{lat:f.lat,lng:f.lng,at:Date.now()});showPark();pushStatus('parked',true)};
+  if(lastFix&&Date.now()-lastFix.at<180000){keep(lastFix);return}
+  if(!navigator.geolocation){if(lastFix)keep(lastFix);return}
+  navigator.geolocation.getCurrentPosition(p=>keep({lat:p.coords.latitude,lng:p.coords.longitude}),()=>{if(lastFix)keep(lastFix);else toast('Could not get a location for the parking spot')},{enableHighAccuracy:true,timeout:15000});
 }
 
-/* ---- OBD over Bluetooth LE (ELM327) ---- */
-const SVCS=[0xfff0,0xffe0,0x18f0,'e7810a71-73ae-499d-8c15-faa9aef0c3f2'];
-let dev=null,rx=null,tx=null,buf='',pend=null,q=Promise.resolve(),polling=false;
-const enc=new TextEncoder(),dec=new TextDecoder();
-function onData(e){buf+=dec.decode(e.target.value);if(buf.includes('>')&&pend){const r=buf;buf='';const p=pend;pend=null;p(r)}}
-function send(cmd,ms=2500){
-  const run=()=>new Promise(async res=>{
-    buf='';const to=setTimeout(()=>{pend=null;res('')},ms);pend=r=>{clearTimeout(to);res(r)};
-    const b=enc.encode(cmd+'\r');
-    try{for(let i=0;i<b.length;i+=20){const c=b.slice(i,i+20);tx.properties.writeWithoutResponse?await tx.writeValueWithoutResponse(c):await tx.writeValue(c)}}catch(e){clearTimeout(to);pend=null;res('')}
-  });
-  return q=q.then(run,run);
-}
-function bytes(r,pid){const s=r.replace(/[\s>]/g,'').toUpperCase();const i=s.indexOf('41'+pid);if(i<0)return null;const h=s.slice(i+4);const o=[];for(let j=0;j+1<h.length&&o.length<4;j+=2)o.push(parseInt(h.substr(j,2),16));return o.some(isNaN)?null:o}
-const PIDS={
-  '0D':b=>D.spd=b[0],
-  '0C':b=>D.rpm=(b[0]*256+b[1])/4,
-  '05':b=>D.cool=b[0]-40,
-  '04':b=>D.load=b[0]*100/255,
-  '11':b=>D.thr=b[0]*100/255,
-  '0F':b=>D.iat=b[0]-40,
-  '2F':b=>D.fuel=b[0]*100/255
-};
-const noData=new Set();
-async function readPid(p){if(noData.has(p))return;const r=await send('01'+p);const b=bytes(r,p);if(b)PIDS[p](b);else if(/NO DATA|\?/.test(r))noData.add(p)}
-async function poll(){
-  polling=true;let n=0;
-  while(polling&&dev&&dev.gatt.connected){
-    await readPid('0D');await readPid('0C');
-    if(n%4===0){for(const p of ['05','04','11','0F','2F'])await readPid(p);const v=await send('ATRV');const m=v.match(/(\d+\.\d)/);if(m)D.volt=+m[1]}
-    n++;render();
-  }
-}
-async function link(d){
-  dev=d;status('off','Connecting…');
-  const srv=await dev.gatt.connect();rx=tx=null;
-  for(const s of SVCS){
-    let svc;try{svc=await srv.getPrimaryService(s)}catch(e){continue}
-    for(const c of await svc.getCharacteristics()){if(!rx&&(c.properties.notify||c.properties.indicate))rx=c;if(!tx&&(c.properties.write||c.properties.writeWithoutResponse))tx=c}
-    if(rx&&tx)break;
-  }
-  if(!rx||!tx)throw new Error('This dongle uses an unknown Bluetooth layout');
-  rx.addEventListener('characteristicvaluechanged',onData);await rx.startNotifications();
-  for(const c of ['ATZ','ATE0','ATL0','ATS0','ATH0','ATSP0'])await send(c,c==='ATZ'?3000:1500);
-  await send('0100',8000);
-  carOn();poll();
-}
-function carOn(){
-  status('on','Connected');applyName();$('welcome').classList.add('gone');
-  lastTick=Date.now();startTrip();
-  say(`${greetWord()}, ${cfg.name}. Welcome back. All systems ready.`);
-  toast(`Welcome, ${cfg.name}`);
-}
-function carOff(){
-  polling=false;status('off','Car off');D.spd=D.rpm=0;render();
-  savePark();endTrip();say(`Goodbye, ${cfg.name}. Parking spot saved.`);
-  autoReconnect();
-}
-async function connect(){
-  if(!navigator.bluetooth){
-    $('wnote').textContent='Bluetooth is not available in this browser. Open this page in the Bluefy app on your iPad, then tap Start again. ';
-    return;
-  }
-  try{
-    const d=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:SVCS});
-    d.addEventListener('gattserverdisconnected',carOff);
-    await link(d);
-  }catch(e){$('wnote').textContent=e.message?.includes('cancel')?'No dongle picked. Tap Start to try again.':'Could not connect: '+e.message+'. Close RevHeadz or any other app using the dongle, then try again.'}
-}
-/* reconnect on its own when the car is switched on again, where the browser allows it */
-let rcT;
-async function autoReconnect(){
-  clearTimeout(rcT);
-  if(!dev){
-    if(!navigator.bluetooth?.getDevices)return;
-    try{const ds=await navigator.bluetooth.getDevices();if(!ds.length)return;dev=ds[0];dev.addEventListener('gattserverdisconnected',carOff)}catch(e){return}
-  }
-  try{await link(dev)}catch(e){rcT=setTimeout(autoReconnect,5000)}
-}
-
-/* ---- trip history (kept on this iPad) ---- */
+/* ---------- trips (kept on this iPad, copied to the phone) ---------- */
 let cur=store.get('curTrip',null),saveT=0;
 const loadTrips=()=>store.get('trips',[]);
+function far(a,b){const R=6371e3,r=Math.PI/180,dx=(b[1]-a[1])*r*Math.cos(a[0]*r),dy=(b[0]-a[0])*r;return Math.hypot(dx,dy)*R}
 function startTrip(){
   if(cur)endTrip();
-  cur={id:Date.now(),start:Date.now(),end:null,pts:[],dist:0,max:0,drive:0,over:0,codes:[]};
-  if(lastFix&&Date.now()-lastFix.at<120000)cur.pts.push([+lastFix.lat.toFixed(6),+lastFix.lng.toFixed(6),0,Date.now()]);
+  cur={id:Date.now(),start:Date.now(),end:null,pts:[],dist:0,max:0,drive:0,over:0,codes:[],fuel:0};
+  breakAt=cfg.brk*60;
+  if(lastFix&&Date.now()-lastFix.at<180000)cur.pts.push([+lastFix.lat.toFixed(6),+lastFix.lng.toFixed(6),0,Date.now()]);
   store.set('curTrip',cur);
 }
-function far(a,b){const R=6371e3,r=Math.PI/180,dx=(b[1]-a[1])*r*Math.cos(a[0]*r),dy=(b[0]-a[0])*r;return Math.hypot(dx,dy)*R}
 function addPoint(f){
-  if(!cur)return;const p=[+f.lat.toFixed(6),+f.lng.toFixed(6),Math.round(D.spd),Date.now()],last=cur.pts[cur.pts.length-1];
-  if(last&&far(last,p)<25&&p[3]-last[3]<30000)return;
+  if(!cur||!engine)return;
+  const p=[+f.lat.toFixed(6),+f.lng.toFixed(6),Math.round(link==='on'?D.spd:(gpsSpd||0)),Date.now()],last=cur.pts[cur.pts.length-1];
+  if(last&&far(last,p)<20&&p[3]-last[3]<30000)return;
+  if(f.acc&&f.acc>80)return;
   cur.pts.push(p);
   if(Date.now()-saveT>15000){saveT=Date.now();store.set('curTrip',cur)}
 }
+function toCloud(t){return{id:t.id,car_key:carKey,started_at:new Date(t.start).toISOString(),ended_at:new Date(t.end||t.start).toISOString(),dist_km:+t.dist.toFixed(2),top_kmh:Math.round(t.max),avg_kmh:t.drive>60?Math.round(t.dist/(t.drive/3600)):0,drive_s:Math.round(t.drive),over_count:t.over||0,codes:t.codes||[],fuel_l:+(t.fuel||0).toFixed(3),pts:t.pts}}
+function saveTrips(list){let l=list.slice(0,150);while(!store.set('trips',l)&&l.length>5)l=l.slice(0,Math.floor(l.length*.8))}
 function endTrip(){
   if(!cur)return;
-  cur.end=cur.end||Date.now();
-  if(lastFix&&Date.now()-lastFix.at<120000)cur.pts.push([+lastFix.lat.toFixed(6),+lastFix.lng.toFixed(6),0,Date.now()]);
-  if(cur.drive>20||cur.pts.length>2){
-    const all=loadTrips();all.unshift(cur);
-    let list=all.slice(0,150);
-    for(;;){try{localStorage.setItem('bz_trips',JSON.stringify(list));break}catch(e){if(list.length<5)break;list=list.slice(0,Math.floor(list.length*.8))}}
+  cur.end=Date.now();
+  if(lastFix&&Date.now()-lastFix.at<180000)cur.pts.push([+lastFix.lat.toFixed(6),+lastFix.lng.toFixed(6),0,Date.now()]);
+  const t=cur;cur=null;store.set('curTrip',null);
+  if(t.drive>15||t.dist>0.05){
+    saveTrips([t,...loadTrips()]);
+    const total=store.get('odo',0)+t.dist;store.set('odo',total);
+    outbox.push(toCloud(t));store.set('outbox',outbox);flush();
   }
-  cur=null;store.set('curTrip',null);
+  tickTrip();
 }
-/* a trip left open (app closed while driving) is closed at its last point */
-if(cur&&(cur.pts.length||cur.drive)){cur.end=(cur.pts[cur.pts.length-1]||[0,0,0,cur.start])[3];const keep=cur;cur=null;const all=loadTrips();all.unshift(keep);store.set('trips',all.slice(0,150));store.set('curTrip',null)}else cur=null;
+/* a drive left open (app closed while driving) is closed at its last point */
+if(cur){cur.end=(cur.pts[cur.pts.length-1]||[0,0,0,cur.start+cur.drive*1000])[3];const t=cur;cur=null;store.set('curTrip',null);if(t.drive>15||t.dist>0.05){saveTrips([t,...loadTrips()]);store.set('odo',store.get('odo',0)+t.dist);outbox.push(toCloud(t));store.set('outbox',outbox)}}
 
 const fmtT=t=>new Date(t).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});
 const fmtD=t=>new Date(t).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short',year:'numeric'});
 const dur=s=>{const m=Math.round(s/60);return m<60?m+' min':Math.floor(m/60)+' h '+(m%60)+' min'};
 function showHistory(){
-  const all=loadTrips();$('histTitle').textContent='Trip history';$('histDetail').hidden=true;$('histBack').hidden=true;$('histList').hidden=false;
+  const all=loadTrips();$('histTitle').textContent='Trip history';$('histDetail').hidden=true;$('histBack').hidden=true;$('histList').hidden=false;$('lifeStats').hidden=false;
+  const wk=Date.now()-7*864e5,w=all.filter(t=>t.start>wk);
+  $('lifeStats').innerHTML=[[w.reduce((a,t)=>a+t.dist,0).toFixed(1),'km this week'],[w.length,'trips this week'],[store.get('odo',0).toFixed(0),'km in total'],[dur(all.reduce((a,t)=>a+t.drive,0)),'time driving'],[w.reduce((a,t)=>a+(t.fuel||0),0).toFixed(1)+' L','fuel this week (est.)'],[(()=>{const f=all.reduce((a,t)=>a+(t.fuel||0),0),d=all.reduce((a,t)=>a+(t.fuel?t.dist:0),0);return f>0.05?(d/f).toFixed(1):'--'})(),'average km/L']].map(([v,l])=>`<div class="tile"><div class="v num">${v}</div><div class="cap">${l}</div></div>`).join('');
   $('histList').innerHTML=all.length?all.map((t,i)=>`<div class="trow" tabindex="0" data-i="${i}"><div><b>${fmtD(t.start)}</b><span class="cap">${fmtT(t.start)} to ${fmtT(t.end||t.start)}</span></div><div><b class="num">${t.dist.toFixed(1)} km</b><span class="cap">Distance</span></div><div><b class="num">${dur(((t.end||t.start)-t.start)/1000)}</b><span class="cap">Duration</span></div><div><b class="num">${Math.round(t.max)} km/h</b><span class="cap">Top speed</span></div></div>`).join(''):'<p class="cap">No trips yet. Each drive is saved here from engine start to engine off.</p>';
   $('histSheet').classList.add('open');
 }
@@ -385,98 +414,213 @@ $('histList').addEventListener('keydown',e=>{const r=e.target.closest('.trow');i
 let lmap=null,layer=null;
 function needLeaflet(){
   if(window.L)return Promise.resolve();
-  return new Promise((ok,no)=>{const c=document.createElement('link');c.rel='stylesheet';c.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css';document.head.appendChild(c);const j=document.createElement('script');j.src='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';j.onload=ok;j.onerror=no;document.head.appendChild(j)});
+  return new Promise((ok,no)=>{const c=document.createElement('link');c.rel='stylesheet';c.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css';document.head.appendChild(c);const j=document.createElement('script');j.src='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';j.onload=ok;j.onerror=no;document.head.appendChild(j);setTimeout(no,8000)});
 }
 async function showTrip(i){
   const t=loadTrips()[i];if(!t)return;
   $('histTitle').textContent=fmtD(t.start)+', '+fmtT(t.start)+' to '+fmtT(t.end||t.start);
-  $('histList').hidden=true;$('histDetail').hidden=false;$('histBack').hidden=false;
+  $('histList').hidden=true;$('lifeStats').hidden=true;$('histDetail').hidden=false;$('histBack').hidden=false;
   const avg=t.drive>60?t.dist/(t.drive/3600):0;
-  $('tripStats').innerHTML=[[t.dist.toFixed(1),'km'],[dur(((t.end||t.start)-t.start)/1000),'Duration'],[Math.round(avg),'Avg km/h'],[Math.round(t.max),'Top km/h']].map(([v,l])=>`<div class="tile"><div class="v num">${v}</div><div class="cap">${l}</div></div>`).join('');
-  const a=t.pts[0],b=t.pts[t.pts.length-1];
-  $('tripLinks').innerHTML=(a?`Start: <a href="https://maps.google.com/?q=${a[0]},${a[1]}" target="_blank" rel="noopener">open in Maps</a> · `:'')+(b?`Parked: <a href="https://maps.google.com/?q=${b[0]},${b[1]}" target="_blank" rel="noopener">open in Maps</a> · `:'')+`Speed alerts: ${t.over||0}`;
-  if(t.pts.length<2){$('map').innerHTML='<p class="cap" style="padding:16px">No route recorded for this trip. Allow location in Bluefy to record routes.</p>';return}
+  $('tripStats').innerHTML=[[t.dist.toFixed(1),'km'],[dur(((t.end||t.start)-t.start)/1000),'Duration'],[Math.round(avg),'Avg km/h'],[Math.round(t.max),'Top km/h'],[t.fuel?t.fuel.toFixed(2)+' L':'--','Fuel used (est.)'],[t.fuel>0.02?(t.dist/t.fuel).toFixed(1):'--','km/L (est.)']].map(([v,l])=>`<div class="tile"><div class="v num">${v}</div><div class="cap">${l}</div></div>`).join('');
+  const a=t.pts[0],b=t.pts[t.pts.length-1],g=(p,l)=>`<a href="https://www.google.com/maps/search/?api=1&query=${p[0]},${p[1]}" target="_blank" rel="noopener">${l}</a>`;
+  $('tripLinks').innerHTML=[a&&g(a,'Start in Maps'),b&&g(b,'Parked spot in Maps'),`Speed alerts: ${t.over||0}`,t.codes?.length?`Codes: ${t.codes.join(', ')}`:''].filter(Boolean).join(' · ');
+  if(t.pts.length<2){lmap=null;$('map').innerHTML='<p class="cap" style="padding:16px">No route recorded for this trip. Allow location in Bluefy to record routes.</p>';return}
   try{await needLeaflet()}catch(e){drawRoute(t);return}
-  if(!lmap){$('map').innerHTML='';lmap=L.map('map',{zoomControl:true});L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{maxZoom:19,attribution:'© OpenStreetMap © CARTO'}).addTo(lmap)}
+  if(!lmap){$('map').innerHTML='';lmap=L.map('map');L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{maxZoom:19,attribution:'© OpenStreetMap © CARTO'}).addTo(lmap)}
   if(layer)layer.remove();
   const ll=t.pts.map(p=>[p[0],p[1]]);
   layer=L.layerGroup([L.polyline(ll,{color:'#00a8ff',weight:5,opacity:.9}),L.circleMarker(ll[0],{radius:8,color:'#fff',fillColor:'#00a8ff',fillOpacity:1}).bindTooltip('Start '+fmtT(t.start)),L.circleMarker(ll[ll.length-1],{radius:8,color:'#fff',fillColor:'#ff3b3b',fillOpacity:1}).bindTooltip('Parked '+fmtT(t.end||t.start))]).addTo(lmap);
-  setTimeout(()=>{lmap.invalidateSize();lmap.fitBounds(L.latLngBounds(ll),{padding:[30,30]})},50);
+  setTimeout(()=>{lmap.invalidateSize();lmap.fitBounds(L.latLngBounds(ll),{padding:[30,30]})},60);
 }
-/* offline: draw the route shape without map tiles */
 function drawRoute(t){
   lmap=null;const el=$('map'),W=el.clientWidth||600,H=el.clientHeight||360,P=24;
   const la=t.pts.map(p=>p[0]),lo=t.pts.map(p=>p[1]),k=Math.cos(la[0]*Math.PI/180);
   const x0=Math.min(...lo),x1=Math.max(...lo),y0=Math.min(...la),y1=Math.max(...la);
   const sc=Math.min((W-2*P)/(((x1-x0)*k)||1e-9),(H-2*P)/((y1-y0)||1e-9));
-  const ox=(W-2*P-(x1-x0)*k*sc)/2,oy=(H-2*P-(y1-y0)*sc)/2;const xy=t.pts.map(p=>[(P+ox+(p[1]-x0)*k*sc).toFixed(1),(H-P-oy-(p[0]-y0)*sc).toFixed(1)]);
-  const e=xy[xy.length-1];
-  el.innerHTML=`<svg width="${W}" height="${H}" style="display:block"><polyline points="${xy.map(q=>q.join(',')).join(' ')}" fill="none" stroke="#00a8ff" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${xy[0][0]}" cy="${xy[0][1]}" r="8" fill="#00a8ff" stroke="#fff" stroke-width="2"/><circle cx="${e[0]}" cy="${e[1]}" r="8" fill="#ff3b3b" stroke="#fff" stroke-width="2"/><text x="12" y="${H-10}" fill="#8a96a3" font-size="12">Route shape. Street map shows when the iPad has internet.</text></svg>`;
+  const ox=(W-2*P-(x1-x0)*k*sc)/2,oy=(H-2*P-(y1-y0)*sc)/2;
+  const xy=t.pts.map(p=>[(P+ox+(p[1]-x0)*k*sc).toFixed(1),(H-P-oy-(p[0]-y0)*sc).toFixed(1)]),e=xy[xy.length-1];
+  el.innerHTML=`<svg width="${W}" height="${H}" style="display:block"><polyline points="${xy.map(q=>q.join(',')).join(' ')}" fill="none" stroke="#00a8ff" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${xy[0][0]}" cy="${xy[0][1]}" r="8" fill="#00a8ff" stroke="#fff" stroke-width="2"/><circle cx="${e[0]}" cy="${e[1]}" r="8" fill="#ff3b3b" stroke="#fff" stroke-width="2"/><text x="12" y="${H-10}" fill="#8a96a3" font-size="12">Route shape. The street map shows when the iPad has internet.</text></svg>`;
 }
-$('histBtn').onclick=showHistory;
-$('histBack').onclick=showHistory;
+$('histBtn').onclick=showHistory;$('histBack').onclick=showHistory;
 $('histDone').onclick=()=>$('histSheet').classList.remove('open');
 
-/* ---- warning codes ---- */
-const MEAN={P0300:'Random misfire',P0301:'Cylinder 1 misfire',P0171:'Engine running lean',P0172:'Engine running rich',P0420:'Catalytic converter efficiency low',P0128:'Engine warming up too slowly (thermostat)',P0113:'Intake air temp sensor high',P0562:'Battery voltage low',P0500:'Vehicle speed sensor',P0335:'Crankshaft position sensor',P0340:'Camshaft position sensor',P0130:'Oxygen sensor circuit',P0505:'Idle control system'};
+/* ---------- OBD over Bluetooth LE (ELM327) ---------- */
+const SVCS=[0xfff0,0xffe0,0x18f0,'e7810a71-73ae-499d-8c15-faa9aef0c3f2'];
+let dev=null,rx=null,tx=null,buf='',pend=null,q=Promise.resolve(),polling=false,offSince=0,lostT=null;
+const enc=new TextEncoder(),dec=new TextDecoder();
+function onData(e){buf+=dec.decode(e.target.value);if(buf.includes('>')&&pend){const r=buf;buf='';const p=pend;pend=null;p(r)}}
+function send(cmd,ms=2500){
+  const run=()=>new Promise(async res=>{
+    if(!tx){res('');return}
+    buf='';const to=setTimeout(()=>{pend=null;res('')},ms);pend=r=>{clearTimeout(to);res(r)};
+    const b=enc.encode(cmd+'\r');
+    try{for(let i=0;i<b.length;i+=20){const c=b.slice(i,i+20);tx.properties.writeWithoutResponse?await tx.writeValueWithoutResponse(c):await tx.writeValue(c)}}catch(e){clearTimeout(to);pend=null;res('')}
+  });
+  return q=q.then(run,run);
+}
+function bytes(r,pid){const s=r.replace(/[\s>]/g,'').toUpperCase();const i=s.indexOf('41'+pid);if(i<0)return null;const h=s.slice(i+4);const o=[];for(let j=0;j+1<h.length&&o.length<4;j+=2)o.push(parseInt(h.substr(j,2),16));return o.some(isNaN)?null:o}
+const PIDS={'0B':b=>D.map=b[0],'10':b=>D.maf=(b[0]*256+b[1])/100,'0D':b=>D.spd=b[0],'0C':b=>D.rpm=(b[0]*256+b[1])/4,'05':b=>D.cool=b[0]-40,'04':b=>D.load=b[0]*100/255,'11':b=>D.thr=b[0]*100/255,'0F':b=>D.iat=b[0]-40,'2F':b=>D.fuel=b[0]*100/255};
+const noData=new Set();
+async function readPid(p){
+  if(noData.has(p))return false;
+  const r=await send('01'+p),b=bytes(r,p);
+  if(b){PIDS[p](b);return true}
+  if(engine&&p!=='0C'&&p!=='0D'&&/NO DATA/.test(r))noData.add(p);
+  return false;
+}
+async function poll(){
+  if(polling)return;polling=true;let n=0;
+  while(polling&&dev&&dev.gatt.connected){
+    const ok=await readPid('0C');
+    if(ok&&D.rpm>350){offSince=0;if(!engine)engineOn()}
+    else{D.rpm=ok?D.rpm:0;if(engine){if(!offSince)offSince=Date.now();else if(Date.now()-offSince>8000)engineOff()}}
+    if(engine){await readPid('0D');if(!(await readPid('10')))await readPid('0B');if(n%4===0)for(const p of ['05','04','0F','2F'])await readPid(p)}
+    else{D.spd=0;await new Promise(r=>setTimeout(r,1500))}
+    if(n%6===0){const v=await send('ATRV');const m=v.match(/(\d+\.\d)/);if(m)D.volt=+m[1]}
+    n++;render();
+  }
+  polling=false;
+}
+async function link_(d){
+  const wasLost=link==='lost';dev=d;status('','Connecting…');link='connecting';
+  const srv=await dev.gatt.connect();
+  if(rx){try{rx.removeEventListener('characteristicvaluechanged',onData)}catch(e){}}
+  rx=tx=null;
+  for(const s of SVCS){
+    let svc;try{svc=await srv.getPrimaryService(s)}catch(e){continue}
+    for(const c of await svc.getCharacteristics()){if(!rx&&(c.properties.notify||c.properties.indicate))rx=c;if(!tx&&(c.properties.write||c.properties.writeWithoutResponse))tx=c}
+    if(rx&&tx)break;
+  }
+  if(!rx||!tx)throw new Error('This dongle uses a Bluetooth layout the app does not know yet');
+  rx.addEventListener('characteristicvaluechanged',onData);await rx.startNotifications();
+  for(const c of ['ATZ','ATE0','ATL0','ATS0','ATH0','ATSP0'])await send(c,c==='ATZ'?3000:1500);
+  await send('0100',8000);
+  clearTimeout(lostT);
+  link='on';status('on',engine?'Engine running':'Connected');
+  $('welcome').classList.add('gone');
+  if(wasLost)toast('Reconnected to the car');else if(!engine)toast('Connected. Start the engine to begin.');
+  poll();
+}
+async function engineOn(){
+  engine=true;engineAt=Date.now();status('on','Engine running');applyName();
+  noData.clear();alerted={};lastTick=Date.now();
+  if(!cur)startTrip();
+  await new Promise(r=>setTimeout(r,1200));
+  const v=D.volt?`Battery ${D.volt.toFixed(1)} volts. `:'';
+  const svc=cfg.service-(store.get('odo',0)-store.get('svcBase',0));
+  const codes=parseCodes(await send('03',5000));if(cur)cur.codes=codes;
+  say(`${greetWord()}, ${cfg.name}. Engine started. ${v}${codes.length?`${codes.length} warning code${codes.length>1?'s':''} found. Check warning codes.`:'No warning codes. '}${svc<300?`Service due in ${Math.max(0,Math.round(svc))} kilometres.`:''}Drive safe.`);
+  toast(`Welcome, ${cfg.name}`);
+  pushStatus('driving',true);
+}
+function engineOff(){
+  if(!engine)return;
+  engine=false;offSince=0;D.spd=D.rpm=0;
+  status(link==='on'?'on':'',link==='on'?'Engine off':'Car off');
+  savePark();endTrip();render();
+  say(`Engine off. Goodbye, ${cfg.name}. Parking spot saved.`);
+}
+function onDisconnect(){
+  polling=false;tx=null;
+  if(engine){
+    /* a short Bluetooth drop while driving should not end the trip */
+    link='lost';status('','Reconnecting…');
+    clearTimeout(lostT);lostT=setTimeout(()=>{if(link!=='on'){link='none';engineOff();status('','Car off')}},45000);
+  }else{link='none';status('','Car off')}
+  autoReconnect();
+}
+async function connect(){
+  if(!navigator.bluetooth){$('wnote').textContent='Bluetooth is not available in this browser. Open this page in the Bluefy app on your iPad, then tap Start again.';return}
+  try{
+    const d=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:SVCS});
+    d.addEventListener('gattserverdisconnected',onDisconnect);
+    await link_(d);
+  }catch(e){link='none';status('','Not connected');$('wnote').textContent=/cancel/i.test(e.message)?'No dongle picked. Tap Start to try again.':'Could not connect: '+e.message+'. Close RevHeadz or any other app using the dongle, then try again.'}
+}
+let rcT;
+async function autoReconnect(){
+  clearTimeout(rcT);
+  if(link==='on'||link==='connecting')return;
+  if(!dev){
+    if(!navigator.bluetooth?.getDevices)return;
+    try{const ds=await navigator.bluetooth.getDevices();if(!ds.length)return;dev=ds[0];dev.addEventListener('gattserverdisconnected',onDisconnect)}catch(e){return}
+  }
+  try{await link_(dev)}catch(e){if(link!=='lost')link='none';rcT=setTimeout(autoReconnect,5000)}
+}
+
+/* ---------- warning codes ---------- */
+const MEAN={P0300:'Random misfire',P0301:'Cylinder 1 misfire',P0302:'Cylinder 2 misfire',P0303:'Cylinder 3 misfire',P0304:'Cylinder 4 misfire',P0171:'Engine running lean',P0172:'Engine running rich',P0420:'Catalytic converter efficiency low',P0128:'Engine warming up too slowly (thermostat)',P0113:'Intake air temp sensor high',P0562:'Battery voltage low',P0500:'Vehicle speed sensor',P0335:'Crankshaft position sensor',P0340:'Camshaft position sensor',P0130:'Oxygen sensor circuit',P0505:'Idle control system',P0115:'Coolant temperature sensor',P0105:'Manifold pressure sensor',P0120:'Throttle position sensor',P0443:'Evaporative purge valve',P0455:'Evaporative system large leak',P0700:'Gearbox control fault'};
 function parseCodes(r){
-  const s=r.replace(/[\s>]/g,'').toUpperCase();const out=[];let i=s.indexOf('43');
-  while(i>=0){let h=s.slice(i+2);const nx=h.indexOf('43');const seg=nx>=0&&nx%4===0?h.slice(0,nx):h;
+  const s=(r||'').replace(/[\s>]/g,'').toUpperCase();const out=[];let i=s.indexOf('43');
+  while(i>=0){const h=s.slice(i+2);const nx=h.indexOf('43');const seg=nx>=0&&nx%4===0?h.slice(0,nx):h;
     for(let j=0;j+3<seg.length;j+=4){const g=seg.substr(j,4);if(g==='0000'||!/^[0-9A-F]{4}$/.test(g))continue;const d=parseInt(g[0],16);out.push('PCBU'[d>>2]+(d&3)+g.slice(1))}
-    i=nx>=0?i+2+nx:-1}
+    i=nx>=0&&nx%4===0?i+2+nx:-1}
   return [...new Set(out)];
 }
-function showCodes(list){
-  $('codeList').innerHTML=list.length?list.map(c=>`<div class="code"><b>${c}</b>${MEAN[c]||'See a mechanic or search this code'}</div>`).join(''):'<div class="code">No warning codes. All clear.</div>';
-}
+function showCodes(list){$('codeList').innerHTML=list.length?list.map(c=>`<div class="code"><b>${c}</b>${MEAN[c]||'Unknown code. Search it or ask a mechanic.'}</div>`).join(''):'<div class="code">No warning codes. All clear.</div>'}
 $('scanBtn').onclick=async()=>{
-  if(mode!=='on'){$('codeList').textContent='Connect to the car first.';return}
+  if(link!=='on'){$('codeList').textContent='Connect to the car first (tap Start on the welcome screen).';return}
   $('codeList').textContent='Scanning…';const cs=parseCodes(await send('03',5000));if(cur)cur.codes=cs;showCodes(cs);
 };
 let armed=0;
 $('clearBtn').onclick=async()=>{
+  if(link!=='on'){$('codeList').textContent='Connect to the car first.';return}
   if(!armed){armed=1;$('clearBtn').textContent='Tap again to clear';setTimeout(()=>{armed=0;$('clearBtn').textContent='Clear codes'},3000);return}
   armed=0;$('clearBtn').textContent='Clear codes';
-  if(mode==='on'){await send('04',5000)}
-  showCodes([]);toast('Codes cleared');
+  const r=await send('04',5000);
+  if(/44/.test(r.replace(/\s/g,''))){showCodes([]);toast('Codes cleared')}else toast('The car did not confirm. Switch the engine off (ignition on) and try again.',6000);
 };
+$('codesBtn').onclick=()=>{$('codeSheet').classList.add('open');if(link==='on')$('scanBtn').click()};
+$('codeDone').onclick=()=>$('codeSheet').classList.remove('open');
 
-
-/* ---- settings ---- */
-function fillSet(){$('sName').value=cfg.name;$('sVoice').checked=cfg.voice;$('sLimit').value=cfg.limit;$('sShift').value=cfg.shift;$('sHot').value=cfg.hot}
-function saveSet(){
-  cfg.name=$('sName').value.trim()||'Teja Char';cfg.voice=$('sVoice').checked;
-  cfg.limit=+$('sLimit').value||100;cfg.shift=+$('sShift').value||3000;cfg.hot=+$('sHot').value||105;
-  store.set('cfg2',cfg);applyName();$('limitTxt').textContent=`Alert at ${cfg.limit} km/h`;render();
+/* ---------- connect phone ---------- */
+function needQR(){
+  if(window.QRCode)return Promise.resolve();
+  return new Promise((ok,no)=>{const j=document.createElement('script');j.src='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';j.onload=ok;j.onerror=no;document.head.appendChild(j);setTimeout(no,8000)});
 }
-['sName','sVoice','sLimit','sShift','sHot'].forEach(i=>$(i).addEventListener('change',saveSet));
+$('pairBtn').onclick=async()=>{
+  $('pairLink').textContent=PHONE_URL;$('pairSheet').classList.add('open');
+  $('syncInfo').textContent=(outbox.length?`${outbox.length} trip(s) waiting to sync. `:'')+(lastSync?'Last synced '+fmtD(lastSync)+', '+fmtT(lastSync)+'.':'Not synced yet.');
+  $('qr').innerHTML='';
+  try{await needQR();new QRCode($('qr'),{text:PHONE_URL,width:220,height:220,colorDark:'#000',colorLight:'#fff'})}catch(e){$('qr').innerHTML='<p style="color:#000;margin:0;max-width:220px">QR needs internet. Use Copy link and send it to your phone.</p>'}
+};
+$('copyLink').onclick=async()=>{try{await navigator.clipboard.writeText(PHONE_URL);toast('Link copied')}catch(e){toast('Select the link above and copy it')}};
+$('syncNow').onclick=async()=>{await flush();await pushStatus(engine?'driving':'parked',true);$('syncInfo').textContent=lastSync?'Last synced '+fmtT(lastSync)+'.':'Could not reach the internet.';cloudPill()};
+$('pairDone').onclick=()=>$('pairSheet').classList.remove('open');
+
+/* ---------- settings ---------- */
+const SET=[['sName','name','t'],['sVoice','voice','c'],['sLimit','limit','n'],['sShift','shift','n'],['sHot','hot','n'],['sFuel','fuel','n'],['sBreak','brk','n'],['sService','service','n'],['sNight','night','c']];
+function fillSet(){for(const [id,k,t] of SET){if(t==='c')$(id).checked=cfg[k];else $(id).value=cfg[k]}$('svcKm').textContent=Math.round(store.get('odo',0)-store.get('svcBase',0))}
+function saveSet(){
+  for(const [id,k,t] of SET){if(t==='c')cfg[k]=$(id).checked;else if(t==='t')cfg[k]=$(id).value.trim()||'Teja Char';else{const v=+$(id).value;if(v>0)cfg[k]=v}}
+  store.set('cfg2',cfg);applyName();$('limitTxt').textContent=`Alert at ${cfg.limit} km/h`;nightDim();render();
+}
+SET.forEach(([id])=>$(id).addEventListener('change',saveSet));
+$('svcReset').onclick=()=>{store.set('svcBase',store.get('odo',0));fillSet();toast('Service distance reset')};
 $('setBtn').onclick=()=>{fillSet();$('setSheet').classList.add('open')};
 $('setDone').onclick=()=>{saveSet();$('setSheet').classList.remove('open')};
-$('codesBtn').onclick=()=>$('codeSheet').classList.add('open');
-$('codeDone').onclick=()=>$('codeSheet').classList.remove('open');
-$('tripBtn').onclick=()=>{trip={t:0,d:0,max:0};store.set('trip',trip);tickTrip();toast('Trip reset')};
-/* iPad only allows voice and location after a tap, so unlock both on the first tap */
-let unlocked=false,lastFix=store.get('lastFix',null),watchId=null;
+document.querySelectorAll('.sheet').forEach(s=>s.addEventListener('click',e=>{if(e.target===s)s.classList.remove('open')}));
+
+/* ---------- start-up ---------- */
+let unlocked=false;
 function unlock(){
   if(unlocked)return;unlocked=true;
   try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}
-  if(navigator.geolocation){try{watchId=navigator.geolocation.watchPosition(p=>{lastFix={lat:p.coords.latitude,lng:p.coords.longitude,at:Date.now()};store.set('lastFix',lastFix);addPoint(lastFix)},()=>{},{enableHighAccuracy:true,maximumAge:30000})}catch(e){}}
+  startGps();
+  try{navigator.wakeLock?.request('screen')}catch(e){}
 }
 document.addEventListener('pointerdown',unlock,{once:true});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){try{navigator.wakeLock?.request('screen')}catch(e){}flush()}});
 $('startBtn').onclick=()=>{unlock();connect()};
 
-/* keep the screen awake while driving */
-async function wake(){try{await navigator.wakeLock?.request('screen')}catch(e){}}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')wake()});
-document.addEventListener('click',wake,{once:true});
-
 applyName();$('limitTxt').textContent=`Alert at ${cfg.limit} km/h`;
-const p=store.get('park',null);
-$('wsub').textContent=p?'Your Brezza is ready. Last parking spot is saved.':'Your Brezza is ready when you are.';
-showPark();render();tickTrip();clock();
-setInterval(clock,10000);setInterval(tickTrip,1000);
-autoReconnect();
+const pk=store.get('park',null);
+$('wsub').textContent=pk?'Your Brezza is ready. Last parking spot is saved.':'Your Brezza is ready when you are.';
+showPark();render();tickTrip();clock();cloudPill();
+setInterval(clock,15000);setInterval(tickTrip,1000);setInterval(flush,60000);
+flush();autoReconnect();
 }
+
 </script>
 </body>
 </html>
