@@ -96,6 +96,13 @@ code{color:var(--acc);word-break:break-all}
   <div class="grid4" id="fuelStats"></div>
   <div id="fuelList" style="margin-top:8px"></div>
 </section>
+<section class="card" id="healthCard">
+  <div class="cap" style="margin-bottom:6px">Vehicle health</div>
+  <div style="display:flex;align-items:baseline;gap:10px"><b id="hScore" style="font:600 46px/1 'Inter Tight',sans-serif;color:var(--acc)">--</b><span class="cap">out of 100</span></div>
+  <div id="hItems" style="margin-top:8px"></div>
+  <div class="cap" style="margin:12px 0 4px">Diagnostic history</div>
+  <div id="dHist" class="cap"></div>
+</section>
 <section class="card" id="docCard">
   <div class="cap" style="margin-bottom:6px">Documents and service</div>
   <div id="docs"></div>
@@ -233,8 +240,12 @@ else{
     const m0=new Date();m0.setDate(1);m0.setHours(0,0,0,0);
     $('fuelStats').innerHTML=tile(meta.fuelLeft!=null?(+meta.fuelLeft).toFixed(1)+' L':'--','fuel left (est.)')+tile(meta.fuelLeft!=null&&meta.avgKmpl?Math.round(meta.fuelLeft*meta.avgKmpl)+' km':'--','range')+tile('₹'+Math.round(log.filter(f=>f.at>=+m0).reduce((a,f)=>a+(f.cost||0),0)).toLocaleString('en-IN'),'spent this month')+tile(lit?'₹'+(cost/lit).toFixed(1):'--','avg ₹ per litre');
     $('fuelList').innerHTML=log.slice(0,5).map(f=>`<div class="due"><span>${new Date(f.at).toLocaleDateString(undefined,{day:'numeric',month:'short'})}${f.full?' · full tank':''}</span><b>${(+f.l).toFixed(1)} L${f.cost?' · ₹'+Math.round(f.cost).toLocaleString('en-IN'):''}</b></div>`).join('')||'<p class="cap">Add fill-ups on the iPad under Car.</p>';
-    const dc=meta.docs||{},rows=Object.keys(DN).map(k=>{const d=daysLeft(dc[k]);return d==null?'':`<div class="due ${d<0?'late':d<=30?'soon':''}"><span>${DN[k]}</span><b>${d<0?'expired':d===0?'today':d+' days left'}</b></div>`}).join('');
+    const dc=meta.docs||{},rows=Object.keys(DN).map(k=>{const d=daysLeft(dc[k]);return d==null?`<div class="due" data-docrow="${k}"><span>${DN[k]}</span><b class="cap">no date</b></div>`:`<div class="due ${d<0?'late':d<=30?'soon':''}" data-docrow="${k}"><span>${DN[k]}</span><b>${d<0?'expired':d===0?'today':d+' days left'}</b></div>`}).join('');
     $('docs').innerHTML=(meta.serviceDueKm!=null?`<div class="due ${meta.serviceDueKm<0?'late':meta.serviceDueKm<500?'soon':''}"><span>Service by distance</span><b>${meta.serviceDueKm<0?'overdue':meta.serviceDueKm.toLocaleString('en-IN')+' km left'}</b></div>`:'')+(rows||'<p class="cap">Add dates on the iPad under Car.</p>');
+    const h=meta.health;$('hScore').textContent=h&&h.score!=null?h.score:'--';
+    $('hItems').innerHTML=h?h.items.map(x=>`<div class="due ${x.ok===false?'late':''}"><span>${esc(x.l)}</span><b style="font-weight:500;max-width:62%;text-align:right;font-size:14px">${esc(x.note)}</b></div>`).join(''):'<p class="cap">Appears after the iPad has connected to the car.</p>';
+    const dl=meta.diagLog||[];$('dHist').innerHTML=dl.length?dl.map(e=>`<div class="due"><span>${new Date(e.at).toLocaleDateString(undefined,{day:'numeric',month:'short'})}${e.cleared?' · cleared':''}</span><b>${esc([...(e.codes||[]),...(e.pending||[]).map(c=>c+' pending')].join(', '))}</b></div>`).join(''):'No warning codes recorded.';
+    try{const ph=await get('doc_photos?select=doc,img');ph.forEach(x=>{const row=document.querySelector(`[data-docrow="${x.doc}"]`);if(row&&!row.querySelector('a')){const a=document.createElement('a');a.href='#';a.textContent=' View photo';a.onclick=e=>{e.preventDefault();const w=document.createElement('div');w.style.cssText='position:fixed;inset:0;background:#000e;z-index:50;display:grid;place-items:center';w.innerHTML='<img alt="Document photo" style="max-width:95vw;max-height:85vh">';w.firstChild.src=x.img;w.onclick=()=>w.remove();document.body.appendChild(w)};row.querySelector('span').appendChild(a)}})}catch(e){}
     report();
   }
   $('topic').textContent='brezza-'+carKey.slice(2,26);
@@ -244,7 +255,7 @@ else{
   let tmap=null,tl=null;
   async function openTrip(t){
     if(!t)return;
-    $('listView').hidden=true;$('live').hidden=true;$('weekCard').hidden=true;['reportCard','fuelCard','docCard','alertCard'].forEach(i=>$(i).hidden=true);$('detail').hidden=false;scrollTo(0,0);
+    $('listView').hidden=true;$('live').hidden=true;$('weekCard').hidden=true;['reportCard','fuelCard','docCard','alertCard','healthCard'].forEach(i=>$(i).hidden=true);$('detail').hidden=false;scrollTo(0,0);
     $('dTitle').textContent=fmtD(t.started_at);
     $('dSub').textContent=`${fmtT(t.started_at)} to ${fmtT(t.ended_at)}`;
     $('dStats').innerHTML=tile((+t.dist_km).toFixed(1),'km')+tile(dur((new Date(t.ended_at)-new Date(t.started_at))/1000),'duration')+tile(Math.round(t.avg_kmh),'avg km/h')+tile(Math.round(t.top_kmh),'top km/h')+tile(t.fuel_l?(+t.fuel_l).toFixed(2)+' L':'--','fuel used (est.)')+tile(t.fuel_l>0.02?(t.dist_km/t.fuel_l).toFixed(1):'--','km/L (est.)')+tile(t.score??'--','drive score')+tile(`${t.harsh_brake||0} / ${t.harsh_accel||0} / ${t.over_rev||0}`,'harsh brake / accel / rev');
@@ -275,7 +286,7 @@ else{
     svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
     svg.innerHTML=`<line x1="${P}" x2="${W-P}" y1="${y(100)}" y2="${y(100)}" stroke="#ff3b3b55" stroke-dasharray="4 4"/><text x="${W-P}" y="${y(100)-4}" fill="#8a96a3" font-size="11" text-anchor="end">100</text><polyline points="${line}" fill="none" stroke="#00a8ff" stroke-width="2.5" stroke-linejoin="round"/><text x="${P}" y="${H-6}" fill="#8a96a3" font-size="11">${fmtT(t0)}</text><text x="${W-P}" y="${H-6}" fill="#8a96a3" font-size="11" text-anchor="end">${fmtT(t1)}</text><text x="${P}" y="14" fill="#8a96a3" font-size="11">top ${Math.round(mx)} km/h</text>`;
   }
-  $('back').onclick=()=>{$('detail').hidden=true;$('listView').hidden=false;$('live').hidden=false;$('weekCard').hidden=false;['reportCard','fuelCard','docCard','alertCard'].forEach(i=>$(i).hidden=false);cmap&&setTimeout(()=>cmap.invalidateSize(),50)};
+  $('back').onclick=()=>{$('detail').hidden=true;$('listView').hidden=false;$('live').hidden=false;$('weekCard').hidden=false;['reportCard','fuelCard','docCard','alertCard','healthCard'].forEach(i=>$(i).hidden=false);cmap&&setTimeout(()=>cmap.invalidateSize(),50)};
   $('refresh').onclick=()=>{live();loadTrips().then(loadMeta)};
   live();loadTrips().then(loadMeta);
   setInterval(()=>{if(document.visibilityState==='visible')live()},lastState==='driving'?10000:20000);
