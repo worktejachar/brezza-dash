@@ -171,11 +171,13 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.35fr) m
     <div><div class="v num" id="tDist">0.0</div><div class="cap">km</div></div>
     <div><div class="v num" id="tAvg">0</div><div class="cap">avg km/h</div></div>
     <div><div class="v num" id="tMax">0</div><div class="cap">top km/h</div></div>
+    <div><div class="v num" id="tScore">--</div><div class="cap">score</div></div>
   </div>
   <div id="carInfo" class="cap" style="font-size:14px;color:#9fe9ff;font-weight:600;letter-spacing:.03em"></div>
   <div id="parkTxt">Parking spot saves when you switch the engine off.</div>
   <div class="acts">
     <button id="histBtn">Trips</button>
+    <button id="careBtn">Car</button>
     <button id="codesBtn">Codes</button>
     <button id="pairBtn">Phone</button>
     <button id="setBtn">Settings</button>
@@ -268,11 +270,40 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.35fr) m
   </div>
 </div>
 
+<style>
+.box h3.sub{font-size:15px;color:var(--acc);margin:18px 0 6px;font-weight:600;letter-spacing:.04em}
+.row input[type=date]{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;color-scheme:dark}
+.due{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)}
+.due b{font-weight:600}.due.soon b{color:var(--warn)}.due.late b{color:var(--red)}
+#careSheet .box{width:min(720px,100%)}
+</style>
+<div class="sheet" id="careSheet">
+  <div class="box">
+    <h2>Car care</h2>
+    <h3 class="sub">Add a fuel fill-up</h3>
+    <div class="row"><label for="fL">Litres filled</label><input type="number" id="fL" step="0.01" min="1" max="80"></div>
+    <div class="row"><label for="fC">Total paid (₹)</label><input type="number" id="fC" min="1" max="20000"></div>
+    <div class="row"><label for="fFull">Filled the tank to full</label><input type="checkbox" id="fFull"></div>
+    <div class="btns" style="justify-content:flex-start"><button id="fSave" class="go">Save fill-up</button></div>
+    <div class="tstats" id="fuelStats" style="margin-top:12px"></div>
+    <div id="fuelList"></div>
+    <h3 class="sub">Documents and service dates</h3>
+    <div class="row"><label for="dIns">Insurance expires</label><input type="date" id="dIns"></div>
+    <div class="row"><label for="dPuc">PUC expires</label><input type="date" id="dPuc"></div>
+    <div class="row"><label for="dLic">Driving licence expires</label><input type="date" id="dLic"></div>
+    <div class="row"><label for="dSvc">Next service date</label><input type="date" id="dSvc"></div>
+    <div id="docList"></div>
+    <h3 class="sub">Phone alerts</h3>
+    <div class="row"><label for="sAlerts">Send alerts to my phone</label><input type="checkbox" id="sAlerts"></div>
+    <p class="cap" id="alertHow"></p>
+    <div class="btns"><button id="testAlert">Send test alert</button><button id="careDone" class="go">Done</button></div>
+  </div>
+</div>
 <script>
 {
 const $=id=>document.getElementById(id);
 const store={get(k,d){try{const v=localStorage.getItem('bz_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('bz_'+k,JSON.stringify(v));return true}catch(e){return false}}};
-const cfg=Object.assign({name:'Teja Char',voice:true,limit:100,shift:3000,hot:105,fuel:15,brk:120,service:10000,night2:false,tank:48},store.get('cfg2',{}));
+const cfg=Object.assign({name:'Teja Char',voice:true,limit:100,shift:3000,hot:105,fuel:15,brk:120,service:10000,night2:false,tank:48,alerts:true},store.get('cfg2',{}));
 
 /* ---------- cloud (phone sync) ---------- */
 const CLOUD={url:'https://tovoxilfszwpbpnflclw.supabase.co/rest/v1/',key:'sb_publishable_fh3d5Qi3HlDHLVb9OWW-cA_-lnoaZpx'};
@@ -311,6 +342,31 @@ async function pushStatus(state,force){
 }
 addEventListener('online',()=>{flush();pushStatus(engine?'driving':'parked',true)});
 
+/* ---------- phone alerts (ntfy app) ---------- */
+const TOPIC='brezza-'+carKey.slice(2,26);
+function notify(title,msg,click){
+  if(!cfg.alerts||!navigator.onLine)return;
+  const q=new URLSearchParams({title,tags:'red_car'});if(click)q.set('click',click);
+  fetch('https://ntfy.sh/'+TOPIC+'?'+q,{method:'POST',body:msg}).catch(()=>{});
+}
+/* ---------- driving score ---------- */
+let lastS=null;const sc={};
+function scoreTick(){
+  if(!engine||!cur)return;const now=Date.now();
+  if(lastS){const dt=(now-lastS.t)/1000;if(dt<0.9)return;if(dt<4){const a=(D.spd-lastS.v)/dt;
+    if(a>=10&&!sc.a){sc.a=1;cur.ha=(cur.ha||0)+1}else if(a<6)sc.a=0;
+    if(a<=-12&&!sc.b){sc.b=1;cur.hb=(cur.hb||0)+1;toast('Harsh braking noted',2500)}else if(a>-6)sc.b=0}}
+  lastS={v:D.spd,t:now};
+  if(D.rpm>4500&&!sc.r){sc.r=1;cur.rev=(cur.rev||0)+1}else if(D.rpm<4000)sc.r=0;
+}
+const tripScore=t=>Math.max(0,Math.round(100-6*(t.hb||0)-4*(t.ha||0)-3*(t.rev||0)-5*(t.over||0)));
+/* ---------- documents ---------- */
+const DOCS=[['dIns','insurance','Insurance'],['dPuc','puc','PUC'],['dLic','licence','Driving licence'],['dSvc','service','Service']];
+const daysLeft=d=>{if(!d)return null;const t=new Date(d+'T00:00:00');const n=new Date();n.setHours(0,0,0,0);return Math.round((t-n)/864e5)};
+function dueSoon(){const dc=store.get('docs',{});return DOCS.map(([,k,l])=>({l,d:daysLeft(dc[k])})).filter(x=>x.d!=null&&x.d<=30).sort((a,b)=>a.d-b.d)}
+/* ---------- shared car data for the phone ---------- */
+let metaT;function pushMeta(){clearTimeout(metaT);metaT=setTimeout(async()=>{if(!navigator.onLine)return;try{await api('car_meta?on_conflict=car_key',{method:'POST',body:JSON.stringify({car_key:carKey,data:{fuelLog:store.get('fuelLog',[]),docs:store.get('docs',{}),tank:cfg.tank,odo:odoTotal(),fuelLeft:fuelLeft(),avgKmpl:+avgKmpl().toFixed(1),serviceDueKm:Math.round(cfg.service-(store.get('odo',0)-store.get('svcBase',0)))},updated_at:new Date().toISOString()})})}catch(e){}},1500)}
+
 /* ---------- odometer, service, fuel left ---------- */
 const odoTotal=()=>{const o=store.get('obdOdo',null);if(o)return o+(cur?cur.dist:0);const b=store.get('odoBase',null);return b==null?null:b+store.get('odo',0)+(cur?cur.dist:0)};
 const fuelLeft=()=>{const f=store.get('fuelLeft',null);return f==null?null:Math.max(0,f-(cur&&cur.fuel?cur.fuel:0))};
@@ -320,6 +376,7 @@ function carInfo(){
   parts.push(o!=null?`Odometer ${Math.round(o).toLocaleString('en-IN')} km`:'Odometer: set it in Settings');
   parts.push(due>=0?`Service in ${due.toLocaleString('en-IN')} km`:`Service overdue by ${(-due).toLocaleString('en-IN')} km`);
   parts.push(`Avg ${avgKmpl().toFixed(1)} km/L`);
+  const ds=dueSoon()[0];if(ds)parts.push(ds.d<0?`${ds.l} expired`:`${ds.l} due in ${ds.d} day${ds.d===1?'':'s'}`);
   if(fl!=null)parts.push(`Range ${Math.round(fl*avgKmpl())} km`);
   $('carInfo').textContent=parts.join(' · ');
 }
@@ -372,12 +429,12 @@ function render(){
 let idleSince=0,breakAt=0,engineAt=0;
 function checkAlerts(spd){
   /* speed: fires once, re-arms only after dropping 5 below the limit */
-  if(spd>=cfg.limit+2&&!alerted.spd){alerted.spd=1;if(cur)cur.over++;alertMsg(`Speed ${Math.round(spd)}. Ease off, ${cfg.name}.`)}
+  if(spd>=cfg.limit+2&&!alerted.spd){alerted.spd=1;if(cur)cur.over++;alertMsg(`Speed ${Math.round(spd)}. Ease off, ${cfg.name}.`);notify('Speed alert',`Brezza is doing ${Math.round(spd)} km/h`)}
   else if(spd<cfg.limit-5)alerted.spd=0;
-  if(D.cool!=null&&D.cool>=cfg.hot&&!alerted.hot){alerted.hot=1;alertMsg(`Engine running hot, ${Math.round(D.cool)} degrees. Pull over safely.`)}
+  if(D.cool!=null&&D.cool>=cfg.hot&&!alerted.hot){alerted.hot=1;alertMsg(`Engine running hot, ${Math.round(D.cool)} degrees. Pull over safely.`);notify('Engine overheating',`Coolant at ${Math.round(D.cool)}°C`)}
   else if(D.cool!=null&&D.cool<cfg.hot-5)alerted.hot=0;
   if(D.volt!=null&&D.rpm>800&&D.volt<12.8&&Date.now()-engineAt>90000&&!alerted.bat){alerted.bat=1;alertMsg(`Battery is not charging well, ${D.volt.toFixed(1)} volts.`)}
-  if(D.fuel!=null&&D.fuel<=cfg.fuel&&!alerted.fuel){alerted.fuel=1;alertMsg(`Fuel is low, ${Math.round(D.fuel)} percent left.`)}
+  if(D.fuel!=null&&D.fuel<=cfg.fuel&&!alerted.fuel){alerted.fuel=1;alertMsg(`Fuel is low, ${Math.round(D.fuel)} percent left.`);notify('Low fuel',`About ${Math.round(D.fuel)}% left`)}
   /* long idling */
   if(D.rpm>300&&spd<2){if(!idleSince)idleSince=Date.now();else if(Date.now()-idleSince>300000&&!alerted.idle){alerted.idle=1;alertMsg('Engine idling for 5 minutes. Switch off to save fuel.')}}
   else{idleSince=0;alerted.idle=0}
@@ -394,6 +451,7 @@ function tickTrip(){
   $('tDist').textContent=t?t.dist.toFixed(1):'0.0';
   $('tAvg').textContent=t&&t.drive>60?Math.round(t.dist/(t.drive/3600)):0;
   $('tMax').textContent=t?Math.round(t.max):0;
+  $('tScore').textContent=t?tripScore(t):'--';
   carInfo();
   if(engine)pushStatus('driving');
 }
@@ -444,7 +502,7 @@ function addPoint(f){
   cur.pts.push(p);
   if(Date.now()-saveT>15000){saveT=Date.now();store.set('curTrip',cur)}
 }
-function toCloud(t){return{id:t.id,car_key:carKey,started_at:new Date(t.start).toISOString(),ended_at:new Date(t.end||t.start).toISOString(),dist_km:+t.dist.toFixed(2),top_kmh:Math.round(t.max),avg_kmh:t.drive>60?Math.round(t.dist/(t.drive/3600)):0,drive_s:Math.round(t.drive),over_count:t.over||0,codes:t.codes||[],fuel_l:+(t.fuel||0).toFixed(3),pts:t.pts}}
+function toCloud(t){return{id:t.id,car_key:carKey,started_at:new Date(t.start).toISOString(),ended_at:new Date(t.end||t.start).toISOString(),dist_km:+t.dist.toFixed(2),top_kmh:Math.round(t.max),avg_kmh:t.drive>60?Math.round(t.dist/(t.drive/3600)):0,drive_s:Math.round(t.drive),over_count:t.over||0,codes:t.codes||[],fuel_l:+(t.fuel||0).toFixed(3),harsh_brake:t.hb||0,harsh_accel:t.ha||0,over_rev:t.rev||0,score:tripScore(t),pts:t.pts}}
 function saveTrips(list){let l=list.slice(0,150);while(!store.set('trips',l)&&l.length>5)l=l.slice(0,Math.floor(l.length*.8))}
 function endTrip(){
   if(!cur)return;
@@ -485,7 +543,7 @@ async function showTrip(i){
   $('histTitle').textContent=fmtD(t.start)+', '+fmtT(t.start)+' to '+fmtT(t.end||t.start);
   $('histList').hidden=true;$('lifeStats').hidden=true;$('histDetail').hidden=false;$('histBack').hidden=false;
   const avg=t.drive>60?t.dist/(t.drive/3600):0;
-  $('tripStats').innerHTML=[[t.dist.toFixed(1),'km'],[dur(((t.end||t.start)-t.start)/1000),'Duration'],[Math.round(avg),'Avg km/h'],[Math.round(t.max),'Top km/h'],[t.fuel?t.fuel.toFixed(2)+' L':'--','Fuel used (est.)'],[t.fuel>0.02?(t.dist/t.fuel).toFixed(1):'--','km/L (est.)']].map(([v,l])=>`<div class="tile"><div class="v num">${v}</div><div class="cap">${l}</div></div>`).join('');
+  $('tripStats').innerHTML=[[t.dist.toFixed(1),'km'],[dur(((t.end||t.start)-t.start)/1000),'Duration'],[Math.round(avg),'Avg km/h'],[Math.round(t.max),'Top km/h'],[t.fuel?t.fuel.toFixed(2)+' L':'--','Fuel used (est.)'],[t.fuel>0.02?(t.dist/t.fuel).toFixed(1):'--','km/L (est.)'],[tripScore(t),'Drive score'],[`${t.hb||0} / ${t.ha||0} / ${t.rev||0}`,'Harsh brake / accel / rev']].map(([v,l])=>`<div class="tile"><div class="v num">${v}</div><div class="cap">${l}</div></div>`).join('');
   const a=t.pts[0],b=t.pts[t.pts.length-1],g=(p,l)=>`<a href="https://www.google.com/maps/search/?api=1&query=${p[0]},${p[1]}" target="_blank" rel="noopener">${l}</a>`;
   $('tripLinks').innerHTML=[a&&g(a,'Start in Maps'),b&&g(b,'Parked spot in Maps'),`Speed alerts: ${t.over||0}`,t.codes?.length?`Codes: ${t.codes.join(', ')}`:''].filter(Boolean).join(' · ');
   if(t.pts.length<2){lmap=null;$('map').innerHTML='<p class="cap" style="padding:16px">No route recorded for this trip. Allow location in Bluefy to record routes.</p>';return}
@@ -540,7 +598,7 @@ async function poll(){
     const ok=await readPid('0C');
     if(ok&&D.rpm>350){offSince=0;if(!engine)engineOn()}
     else{D.rpm=ok?D.rpm:0;if(engine){if(!offSince)offSince=Date.now();else if(Date.now()-offSince>8000)engineOff()}}
-    if(engine){await readPid('0D');if(!(await readPid('10')))await readPid('0B');if(n%4===0)for(const p of ['05','04','0F','2F'])await readPid(p)}
+    if(engine){await readPid('0D');scoreTick();if(!(await readPid('10')))await readPid('0B');if(n%4===0)for(const p of ['05','04','0F','2F'])await readPid(p)}
     else{D.spd=0;await new Promise(r=>setTimeout(r,1500))}
     if(n%6===0){const v=await send('ATRV');const m=v.match(/(\d+\.\d)/);if(m)D.volt=+m[1]}
     n++;render();
@@ -576,7 +634,8 @@ async function engineOn(){
   const svc=cfg.service-(store.get('odo',0)-store.get('svcBase',0));
   const codes=parseCodes(await send('03',5000));if(cur)cur.codes=codes;
   try{const ob=bytes(await send('01A6',3000),'A6');if(ob){const km=((ob[0]*16777216)+(ob[1]<<16)+(ob[2]<<8)+ob[3])/10;if(km>100&&km<2000000)store.set('obdOdo',km)}}catch(e){}
-  say(`${greetWord()}, ${cfg.name}. All systems online. ${v}${codes.length?`${codes.length} warning code${codes.length>1?'s':''} found. Check warning codes.`:'No warning codes. '}${svc<300?`Service due in ${Math.max(0,Math.round(svc))} kilometres.`:''}Drive safe.`);
+  say(`${greetWord()}, ${cfg.name}. All systems online. ${v}${codes.length?`${codes.length} warning code${codes.length>1?'s':''} found. Check warning codes.`:'No warning codes. '}${svc<300?`Service due in ${Math.max(0,Math.round(svc))} kilometres.`:''}${(()=>{const d=dueSoon()[0];return d&&d.d<=15?(d.d<0?d.l+' has expired. ':d.l+' is due in '+d.d+' days. '):''})()}Drive safe.`);
+  notify('Brezza started','Engine started at '+fmtT(Date.now()));
   toast(`Welcome, ${cfg.name}`);
   pushStatus('driving',true);
 }
@@ -584,8 +643,11 @@ function engineOff(){
   if(!engine)return;
   engine=false;offSince=0;D.spd=D.rpm=0;
   status(link==='on'?'on':'',link==='on'?'Engine off':'Car off');
+  const score=cur?tripScore(cur):null,km=cur?cur.dist:0;
   savePark();endTrip();render();
-  say(`Engine off. Goodbye, ${cfg.name}. Parking spot saved.`);
+  say(`Engine off. ${score!=null&&km>0.3?'Drive score '+score+'. ':''}Goodbye, ${cfg.name}. Parking spot saved.`);
+  setTimeout(()=>{const p=store.get('park',null);notify('Brezza parked',`${km.toFixed(1)} km drive${score!=null?', score '+score:''}. Tap to see where it is parked.`,p?`https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}`:null)},4000);
+  pushMeta();
 }
 function onDisconnect(){
   polling=false;tx=null;
@@ -664,8 +726,34 @@ $('copyLink').onclick=async()=>{try{await navigator.clipboard.writeText(PHONE_UR
 $('syncNow').onclick=async()=>{await flush();await pushStatus(engine?'driving':'parked',true);$('syncInfo').textContent=lastSync?'Last synced '+fmtT(lastSync)+'.':'Could not reach the internet.';cloudPill()};
 $('pairDone').onclick=()=>$('pairSheet').classList.remove('open');
 
+/* ---------- car care: fuel log, documents, alerts ---------- */
+const inr=n=>'₹'+Math.round(n).toLocaleString('en-IN');
+function careRender(){
+  const log=store.get('fuelLog',[]),cost=log.reduce((a,f)=>a+(f.cost||0),0),lit=log.reduce((a,f)=>a+f.l,0);
+  const km=log.length?store.get('odo',0)-log[log.length-1].odo:0;
+  const m0=new Date();m0.setDate(1);m0.setHours(0,0,0,0);const month=log.filter(f=>f.at>=+m0).reduce((a,f)=>a+(f.cost||0),0);
+  $('fuelStats').innerHTML=[[inr(month),'spent this month'],[km>20&&cost?'₹'+(cost/km).toFixed(2):'--','cost per km'],[lit?'₹'+(cost/lit).toFixed(1):'--','avg price per litre'],[fuelLeft()!=null?fuelLeft().toFixed(1)+' L':'--','fuel left (est.)']].map(([v,l])=>`<div class="tile"><div class="v num">${v}</div><div class="cap">${l}</div></div>`).join('');
+  $('fuelList').innerHTML=log.slice(0,6).map(f=>`<div class="due"><span>${new Date(f.at).toLocaleDateString(undefined,{day:'numeric',month:'short'})}${f.full?' · full tank':''}</span><b>${f.l.toFixed(1)} L · ${f.cost?inr(f.cost):''}</b></div>`).join('');
+  const dc=store.get('docs',{});for(const [id,k] of DOCS)$(id).value=dc[k]||'';
+  $('docList').innerHTML=DOCS.map(([,k,l])=>{const d=daysLeft(dc[k]);if(d==null)return'';return `<div class="due ${d<0?'late':d<=30?'soon':''}"><span>${l}</span><b>${d<0?'expired '+(-d)+' days ago':d===0?'today':d+' days left'}</b></div>`}).join('');
+  $('sAlerts').checked=cfg.alerts;
+  $('alertHow').innerHTML=`On your phone, install the free <b>ntfy</b> app, tap <b>+</b> and subscribe to the topic <b style="color:var(--acc)">${TOPIC}</b>. You'll then get a notification when the car starts, parks, goes over speed, overheats or runs low on fuel. Keep the topic private: anyone who knows it can read these alerts.`;
+}
+$('careBtn').onclick=()=>{careRender();$('careSheet').classList.add('open')};
+$('careDone').onclick=()=>$('careSheet').classList.remove('open');
+$('fSave').onclick=()=>{
+  const l=+$('fL').value,cost=+$('fC').value,full=$('fFull').checked;
+  if(!(l>0)){toast('Enter the litres filled');return}
+  const log=store.get('fuelLog',[]);log.unshift({at:Date.now(),l,cost:cost>0?cost:null,full,odo:store.get('odo',0)});store.set('fuelLog',log.slice(0,200));
+  const f=store.get('fuelLeft',null);store.set('fuelLeft',full?cfg.tank+(cur?.fuel||0):Math.min(cfg.tank+(cur?.fuel||0),(f??0)+l));
+  $('fL').value='';$('fC').value='';$('fFull').checked=false;careRender();carInfo();render();pushMeta();toast('Fill-up saved');
+};
+DOCS.forEach(([id,k])=>$(id).addEventListener('change',()=>{const dc=store.get('docs',{});dc[k]=$(id).value;store.set('docs',dc);careRender();carInfo();pushMeta()}));
+$('sAlerts').addEventListener('change',()=>{cfg.alerts=$('sAlerts').checked;store.set('cfg2',cfg)});
+$('testAlert').onclick=()=>{if(!cfg.alerts){toast('Turn on phone alerts first');return}notify('Brezza test','Alerts are working, '+cfg.name+'.');toast('Test alert sent. Check your phone.')};
+
 /* ---------- settings ---------- */
-const SET=[['sName','name','t'],['sVoice','voice','c'],['sLimit','limit','n'],['sShift','shift','n'],['sHot','hot','n'],['sFuel','fuel','n'],['sBreak','brk','n'],['sService','service','n'],['sNight','night2','c'],['sTank','tank','n']];
+const SET=[['sName','name','t'],['sVoice','voice','c'],['sLimit','limit','n'],['sShift','shift','n'],['sHot','hot','n'],['sFuel','fuel','n'],['sBreak','brk','n'],['sService','service','n'],['sNight','night2','c'],['sTank','tank','n'],['sAlerts','alerts','c']];
 function fillSet(){for(const [id,k,t] of SET){if(t==='c')$(id).checked=cfg[k];else $(id).value=cfg[k]}$('svcKm').textContent=Math.round(store.get('odo',0)-store.get('svcBase',0));const o=odoTotal();$('sOdo').value=o?Math.round(o):'';fuelTxt()}
 function saveSet(){
   for(const [id,k,t] of SET){if(t==='c')cfg[k]=$(id).checked;else if(t==='t')cfg[k]=$(id).value.trim()||'Teja Char';else{const v=+$(id).value;if(v>0)cfg[k]=v}}
@@ -673,8 +761,8 @@ function saveSet(){
 }
 SET.forEach(([id])=>$(id).addEventListener('change',saveSet));
 function fuelTxt(){const f=fuelLeft();$('fuelNow').textContent=f==null?'not set':`${f.toFixed(1)} L (${Math.round(f/cfg.tank*100)}%)`}
-$('sOdo').addEventListener('change',()=>{const v=+$('sOdo').value;if(v>0){store.set('obdOdo',null);store.set('odoBase',v-store.get('odo',0)-(cur?cur.dist:0));carInfo();toast('Odometer set to '+v.toLocaleString('en-IN')+' km')}});
-$('fillBtn').onclick=()=>{store.set('fuelLeft',cfg.tank+(cur&&cur.fuel?cur.fuel:0));fuelTxt();carInfo();render();toast('Tank marked full')};
+$('sOdo').addEventListener('change',()=>{const v=+$('sOdo').value;if(v>0){setTimeout(pushMeta,100);store.set('obdOdo',null);store.set('odoBase',v-store.get('odo',0)-(cur?cur.dist:0));carInfo();toast('Odometer set to '+v.toLocaleString('en-IN')+' km')}});
+$('fillBtn').onclick=()=>{store.set('fuelLeft',cfg.tank+(cur&&cur.fuel?cur.fuel:0));pushMeta();fuelTxt();carInfo();render();toast('Tank marked full')};
 $('rangeBtn').onclick=()=>{const r=+$('sRange').value;if(!(r>0))return;store.set('fuelLeft',r/avgKmpl()+(cur?.fuel||0));store.set('rangeCal',{r,at:Date.now()});$('sRange').value='';fuelTxt();carInfo();render();toast('Range matched to your car: '+r+' km')};
 $('addBtn').onclick=()=>{const v=+$('sAdd').value;if(!(v>0))return;const f=store.get('fuelLeft',null);store.set('fuelLeft',Math.min(cfg.tank+(cur?.fuel||0),(f??0)+v));$('sAdd').value='';fuelTxt();carInfo();render();toast(v+' L added')};
 $('svcReset').onclick=()=>{store.set('svcBase',store.get('odo',0));fillSet();toast('Service distance reset')};
@@ -698,7 +786,7 @@ const pk=store.get('park',null);
 $('wsub').textContent=pk?'Your Brezza is ready. Last parking spot is saved.':'Your Brezza is ready when you are.';
 showPark();render();tickTrip();clock();cloudPill();
 setInterval(clock,15000);setInterval(tickTrip,1000);setInterval(flush,60000);
-flush();autoReconnect();
+flush();autoReconnect();pushMeta();
 }
 
 </script>

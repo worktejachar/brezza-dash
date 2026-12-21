@@ -71,10 +71,43 @@ a{color:var(--acc)}
 .flag{color:var(--red);font-size:12px}
 @media(max-width:480px){.trip{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 </style>
+<style>
+.due{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line)}
+.due:last-child{border-bottom:0}
+.due b{font-weight:600}.due.soon b{color:var(--warn)}.due.late b{color:var(--red)}
+.score{display:inline-block;min-width:36px;text-align:center;font-weight:700;border-radius:8px;padding:2px 6px;background:#00e5ff1a;color:#7ff3ff}
+.score.mid{background:#ffcc4d22;color:var(--warn)}.score.low{background:#ff3b3b22;color:var(--red)}
+#monthSel{font:inherit;font-size:16px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px}
+.place{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+code{color:var(--acc);word-break:break-all}
+</style>
 <section id="listView">
   <h2 style="font-size:20px;margin:6px 0">Trips</h2>
   <div id="trips" class="cap">Loading trips…</div>
 </section>
+<section class="card" id="reportCard">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><div class="cap">Monthly report</div><select id="monthSel" aria-label="Month"></select></div>
+  <div class="grid4" id="report"></div>
+  <div class="cap" style="margin:14px 0 4px">Most visited places</div>
+  <div id="places" class="cap"></div>
+</section>
+<section class="card" id="fuelCard">
+  <div class="cap" style="margin-bottom:8px">Fuel and costs</div>
+  <div class="grid4" id="fuelStats"></div>
+  <div id="fuelList" style="margin-top:8px"></div>
+</section>
+<section class="card" id="docCard">
+  <div class="cap" style="margin-bottom:6px">Documents and service</div>
+  <div id="docs"></div>
+</section>
+<section class="card" id="alertCard">
+  <div class="cap" style="margin-bottom:6px">Alerts on this phone</div>
+  <p style="margin:0 0 8px">Install the free <b>ntfy</b> app from the App Store, tap <b>+</b>, and subscribe to this topic:</p>
+  <p><code id="topic"></code></p>
+  <div class="acts"><button id="copyTopic">Copy topic</button></div>
+  <p class="cap">You'll get a notification when the car starts, parks, goes over speed, overheats or runs low on fuel. Keep the topic private.</p>
+</section>
+
 
 <style>
 #detail[hidden]{display:none}
@@ -163,26 +196,58 @@ else{
   let trips=[];
   async function loadTrips(){
     try{
-      trips=await get('trips?select=id,started_at,ended_at,dist_km,top_kmh,avg_kmh,drive_s,over_count,codes,fuel_l&order=started_at.desc&limit=200');
+      trips=await get('trips?select=id,started_at,ended_at,dist_km,top_kmh,avg_kmh,drive_s,over_count,codes,fuel_l,harsh_brake,harsh_accel,over_rev,score,end_pt:pts->-1&order=started_at.desc&limit=200');
       const wk=Date.now()-7*864e5,w=trips.filter(t=>new Date(t.started_at)>wk);
       const wf=w.reduce((a,t)=>a+(t.fuel_l||0),0),wd=w.reduce((a,t)=>a+(t.fuel_l?t.dist_km:0),0);
       $('week').innerHTML=tile(w.reduce((a,t)=>a+t.dist_km,0).toFixed(1),'km')+tile(w.length,'trips')+tile(dur(w.reduce((a,t)=>a+t.drive_s,0)),'driving')+tile(Math.round(Math.max(0,...w.map(t=>t.top_kmh))),'top km/h')+tile(wf.toFixed(1)+' L','fuel used (est.)')+tile(wf>0.05?(wd/wf).toFixed(1):'--','km/L (est.)');
       if(!trips.length){$('trips').innerHTML='<p>No trips yet. They appear here when you switch the engine off.</p>';return}
       let html='',day='';
       trips.forEach((t,i)=>{const d=fmtD(t.started_at);if(d!==day){day=d;html+=`<div class="day">${esc(d)}</div>`}
-        html+=`<button class="trip" data-i="${i}"><div><b>${fmtT(t.started_at)} to ${fmtT(t.ended_at)}</b><span class="cap">${dur((new Date(t.ended_at)-new Date(t.started_at))/1000)}${t.over_count?` · <span class="flag">${t.over_count} speed alert${t.over_count>1?'s':''}</span>`:''}</span></div><div><b class="num">${(+t.dist_km).toFixed(1)} km</b><span class="cap">distance</span></div><div><b class="num">${Math.round(t.avg_kmh)}</b><span class="cap">avg km/h</span></div><div><b class="num">${Math.round(t.top_kmh)}</b><span class="cap">top km/h</span></div></button>`});
+        html+=`<button class="trip" data-i="${i}"><div><b>${fmtT(t.started_at)} to ${fmtT(t.ended_at)}</b><span class="cap">${t.score!=null?`<span class="score ${t.score<70?'low':t.score<85?'mid':''}">${t.score}</span> `:''}${dur((new Date(t.ended_at)-new Date(t.started_at))/1000)}${t.over_count?` · <span class="flag">${t.over_count} speed alert${t.over_count>1?'s':''}</span>`:''}</span></div><div><b class="num">${(+t.dist_km).toFixed(1)} km</b><span class="cap">distance</span></div><div><b class="num">${Math.round(t.avg_kmh)}</b><span class="cap">avg km/h</span></div><div><b class="num">${Math.round(t.top_kmh)}</b><span class="cap">top km/h</span></div></button>`});
       $('trips').innerHTML=html;
+      report();
     }catch(e){$('trips').innerHTML='<p>Could not load trips. Check your internet and tap Refresh.</p>'}
   }
+  /* ---- monthly report ---- */
+  const mKey=d=>{const x=new Date(d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')};
+  const mName=k=>new Date(k+'-01T00:00:00').toLocaleDateString(undefined,{month:'long',year:'numeric'});
+  let meta={};
+  function report(){
+    const months=[...new Set([mKey(Date.now()),...trips.map(t=>mKey(t.started_at))])].sort().reverse();
+    const sel=$('monthSel');const cur=sel.value||months[0];
+    sel.innerHTML=months.map(k=>`<option value="${k}" ${k===cur?'selected':''}>${mName(k)}</option>`).join('');
+    const ts=trips.filter(t=>mKey(t.started_at)===cur);
+    const km=ts.reduce((a,t)=>a+t.dist_km,0),fl=ts.reduce((a,t)=>a+(t.fuel_l||0),0),sc=ts.filter(t=>t.score!=null);
+    const spend=(meta.fuelLog||[]).filter(f=>mKey(f.at)===cur).reduce((a,f)=>a+(f.cost||0),0);
+    $('report').innerHTML=tile(km.toFixed(0),'km')+tile(ts.length,'trips')+tile(dur(ts.reduce((a,t)=>a+t.drive_s,0)),'driving')+tile(fl.toFixed(1)+' L','fuel (est.)')+tile(spend?'₹'+Math.round(spend).toLocaleString('en-IN'):'--','fuel spend')+tile(fl>0.5?(km/fl).toFixed(1):'--','km/L')+tile(sc.length?Math.round(sc.reduce((a,t)=>a+t.score,0)/sc.length):'--','avg score')+tile(Math.round(Math.max(0,...ts.map(t=>t.top_kmh))),'top km/h');
+    const g={};ts.forEach(t=>{const e=t.end_pt;if(!e)return;const k=e[0].toFixed(3)+','+e[1].toFixed(3);(g[k]=g[k]||{n:0,p:e}).n++});
+    const top=Object.values(g).sort((a,b)=>b.n-a.n).slice(0,3);
+    $('places').innerHTML=top.length?top.map((x,i)=>`<div class="place"><span>Place ${i+1} · ${x.n} visit${x.n>1?'s':''}</span><a href="https://www.google.com/maps/search/?api=1&query=${x.p[0]},${x.p[1]}" target="_blank" rel="noopener">Open in Maps</a></div>`).join(''):'No parked places yet this month.';
+  }
+  $('monthSel').addEventListener('change',report);
+  const DN={insurance:'Insurance',puc:'PUC',licence:'Driving licence',service:'Service date'};
+  const daysLeft=d=>{if(!d)return null;const t=new Date(d+'T00:00:00'),n=new Date();n.setHours(0,0,0,0);return Math.round((t-n)/864e5)};
+  async function loadMeta(){
+    try{const [r]=await get('car_meta?select=data');meta=r?.data||{}}catch(e){}
+    const log=meta.fuelLog||[],cost=log.reduce((a,f)=>a+(f.cost||0),0),lit=log.reduce((a,f)=>a+f.l,0);
+    const m0=new Date();m0.setDate(1);m0.setHours(0,0,0,0);
+    $('fuelStats').innerHTML=tile(meta.fuelLeft!=null?(+meta.fuelLeft).toFixed(1)+' L':'--','fuel left (est.)')+tile(meta.fuelLeft!=null&&meta.avgKmpl?Math.round(meta.fuelLeft*meta.avgKmpl)+' km':'--','range')+tile('₹'+Math.round(log.filter(f=>f.at>=+m0).reduce((a,f)=>a+(f.cost||0),0)).toLocaleString('en-IN'),'spent this month')+tile(lit?'₹'+(cost/lit).toFixed(1):'--','avg ₹ per litre');
+    $('fuelList').innerHTML=log.slice(0,5).map(f=>`<div class="due"><span>${new Date(f.at).toLocaleDateString(undefined,{day:'numeric',month:'short'})}${f.full?' · full tank':''}</span><b>${(+f.l).toFixed(1)} L${f.cost?' · ₹'+Math.round(f.cost).toLocaleString('en-IN'):''}</b></div>`).join('')||'<p class="cap">Add fill-ups on the iPad under Car.</p>';
+    const dc=meta.docs||{},rows=Object.keys(DN).map(k=>{const d=daysLeft(dc[k]);return d==null?'':`<div class="due ${d<0?'late':d<=30?'soon':''}"><span>${DN[k]}</span><b>${d<0?'expired':d===0?'today':d+' days left'}</b></div>`}).join('');
+    $('docs').innerHTML=(meta.serviceDueKm!=null?`<div class="due ${meta.serviceDueKm<0?'late':meta.serviceDueKm<500?'soon':''}"><span>Service by distance</span><b>${meta.serviceDueKm<0?'overdue':meta.serviceDueKm.toLocaleString('en-IN')+' km left'}</b></div>`:'')+(rows||'<p class="cap">Add dates on the iPad under Car.</p>');
+    report();
+  }
+  $('topic').textContent='brezza-'+carKey.slice(2,26);
+  $('copyTopic').onclick=async()=>{try{await navigator.clipboard.writeText($('topic').textContent);$('copyTopic').textContent='Copied'}catch(e){}};
   $('trips').addEventListener('click',e=>{const b=e.target.closest('.trip');if(b)openTrip(trips[+b.dataset.i])});
 
   let tmap=null,tl=null;
   async function openTrip(t){
     if(!t)return;
-    $('listView').hidden=true;$('live').hidden=true;$('weekCard').hidden=true;$('detail').hidden=false;scrollTo(0,0);
+    $('listView').hidden=true;$('live').hidden=true;$('weekCard').hidden=true;['reportCard','fuelCard','docCard','alertCard'].forEach(i=>$(i).hidden=true);$('detail').hidden=false;scrollTo(0,0);
     $('dTitle').textContent=fmtD(t.started_at);
     $('dSub').textContent=`${fmtT(t.started_at)} to ${fmtT(t.ended_at)}`;
-    $('dStats').innerHTML=tile((+t.dist_km).toFixed(1),'km')+tile(dur((new Date(t.ended_at)-new Date(t.started_at))/1000),'duration')+tile(Math.round(t.avg_kmh),'avg km/h')+tile(Math.round(t.top_kmh),'top km/h')+tile(t.fuel_l?(+t.fuel_l).toFixed(2)+' L':'--','fuel used (est.)')+tile(t.fuel_l>0.02?(t.dist_km/t.fuel_l).toFixed(1):'--','km/L (est.)');
+    $('dStats').innerHTML=tile((+t.dist_km).toFixed(1),'km')+tile(dur((new Date(t.ended_at)-new Date(t.started_at))/1000),'duration')+tile(Math.round(t.avg_kmh),'avg km/h')+tile(Math.round(t.top_kmh),'top km/h')+tile(t.fuel_l?(+t.fuel_l).toFixed(2)+' L':'--','fuel used (est.)')+tile(t.fuel_l>0.02?(t.dist_km/t.fuel_l).toFixed(1):'--','km/L (est.)')+tile(t.score??'--','drive score')+tile(`${t.harsh_brake||0} / ${t.harsh_accel||0} / ${t.over_rev||0}`,'harsh brake / accel / rev');
     let pts=[];
     try{const [r]=await get(`trips?select=pts&id=eq.${t.id}`);pts=r?.pts||[]}catch(e){}
     if(pts.length>1)chart(pts);
@@ -210,9 +275,9 @@ else{
     svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
     svg.innerHTML=`<line x1="${P}" x2="${W-P}" y1="${y(100)}" y2="${y(100)}" stroke="#ff3b3b55" stroke-dasharray="4 4"/><text x="${W-P}" y="${y(100)-4}" fill="#8a96a3" font-size="11" text-anchor="end">100</text><polyline points="${line}" fill="none" stroke="#00a8ff" stroke-width="2.5" stroke-linejoin="round"/><text x="${P}" y="${H-6}" fill="#8a96a3" font-size="11">${fmtT(t0)}</text><text x="${W-P}" y="${H-6}" fill="#8a96a3" font-size="11" text-anchor="end">${fmtT(t1)}</text><text x="${P}" y="14" fill="#8a96a3" font-size="11">top ${Math.round(mx)} km/h</text>`;
   }
-  $('back').onclick=()=>{$('detail').hidden=true;$('listView').hidden=false;$('live').hidden=false;$('weekCard').hidden=false;cmap&&setTimeout(()=>cmap.invalidateSize(),50)};
-  $('refresh').onclick=()=>{live();loadTrips()};
-  live();loadTrips();
+  $('back').onclick=()=>{$('detail').hidden=true;$('listView').hidden=false;$('live').hidden=false;$('weekCard').hidden=false;['reportCard','fuelCard','docCard','alertCard'].forEach(i=>$(i).hidden=false);cmap&&setTimeout(()=>cmap.invalidateSize(),50)};
+  $('refresh').onclick=()=>{live();loadTrips().then(loadMeta)};
+  live();loadTrips().then(loadMeta);
   setInterval(()=>{if(document.visibilityState==='visible')live()},lastState==='driving'?10000:20000);
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){live();loadTrips()}});
 }
