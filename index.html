@@ -132,7 +132,7 @@ button{font-family:inherit}
 body.night{filter:brightness(.92)}
 /* dial row */
 .dials{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.4fr) minmax(0,1fr);align-items:center;gap:10px;flex:1;min-height:0;padding-top:6px}
-.dials::after{content:"";position:absolute;left:4%;right:4%;bottom:6%;height:40px;background:radial-gradient(50% 100% at 50% 0%,#1aa3ffaa,transparent 70%);filter:blur(6px);pointer-events:none}
+.dials::after{content:"";position:absolute;left:18%;right:18%;bottom:0;height:30px;background:radial-gradient(50% 100% at 50% 0%,#1aa3ffaa,transparent 70%);filter:blur(6px);pointer-events:none}
 .horizon{position:absolute;left:8%;right:8%;bottom:9%;height:2px;background:linear-gradient(90deg,transparent,#3fb6ff,#c9ecff,#3fb6ff,transparent);box-shadow:0 0 18px #1aa3ff;pointer-events:none}
 .ring{position:relative;width:100%;max-width:min(210px,26vh);margin:auto;aspect-ratio:1}
 .ring svg{width:100%;height:100%;display:block;overflow:visible}
@@ -151,7 +151,7 @@ body.night{filter:brightness(.92)}
 #limitTxt{font-size:12px;color:var(--dim)}
 #spdBar,#trace,.tapeHide{display:none}
 #cDir{font:700 clamp(30px,3.6vw,44px)/1 Rajdhani,sans-serif;color:#fff}
-#hdg{font:700 clamp(22px,2.6vw,32px)/1 Rajdhani,sans-serif;color:#fff}
+#hdg{font:700 clamp(18px,2.4vw,30px)/1 Rajdhani,sans-serif;color:#fff}
 /* current drive line */
 .drive{display:flex;justify-content:center;align-items:baseline;gap:22px;font-size:14px;color:var(--dim);margin:2px 0 10px}
 .drive b{font:600 18px Rajdhani,sans-serif;color:#eaf6ff;margin-right:4px}
@@ -229,7 +229,6 @@ body.night{filter:brightness(.92)}
   <div id="toast"></div>
 
   <section class="dials">
-    <div class="horizon"></div>
     <div class="ring">
       <svg viewBox="0 0 220 220" aria-label="RPM gauge">
         <circle cx="110" cy="110" r="96" fill="#03101f" stroke="#12385e" stroke-width="2"/>
@@ -242,11 +241,11 @@ body.night{filter:brightness(.92)}
     </div>
     <div class="speedo">
       <svg viewBox="0 0 500 330" aria-label="Speedometer">
-        <circle cx="250" cy="250" r="214" fill="none" stroke="#1aa3ff22" stroke-width="1"/>
+        <circle cx="250" cy="250" r="214" fill="none" stroke="#1aa3ff22" stroke-width="1" stroke-dasharray="821.6 1344.6" transform="rotate(160 250 250)"/>
         <circle cx="250" cy="250" r="200" fill="none" stroke="#0d2236" stroke-width="16" stroke-dasharray="768 1257" transform="rotate(160 250 250)"/>
         <circle id="spdArc" cx="250" cy="250" r="200" fill="none" stroke="url(#sg)" stroke-width="16" stroke-linecap="round" stroke-dasharray="0 1257" transform="rotate(160 250 250)" filter="url(#glow)" style="transition:stroke-dasharray .35s,stroke .3s"/>
         <g id="minor"></g>
-        <circle cx="250" cy="250" r="128" fill="none" stroke="#1aa3ff33" stroke-width="1.2"/>
+        <circle cx="250" cy="250" r="128" fill="none" stroke="#1aa3ff33" stroke-width="1.2" stroke-dasharray="491.5 804.2" transform="rotate(160 250 250)"/>
         <g id="sticks" fill="#e3f1ff" font-size="22" font-weight="600" font-family="Rajdhani" text-anchor="middle"></g>
       </svg>
       <div class="lbl"><div id="spd" class="num">0</div><div class="unit">km/h <span id="spdSrc"></span></div><div id="limitTxt">Alert at 100 km/h</div><i id="spdBar"></i></div>
@@ -257,7 +256,7 @@ body.night{filter:brightness(.92)}
         <g stroke="#6f86a0" stroke-width="2"><line x1="110" y1="22" x2="110" y2="32"/><line x1="198" y1="110" x2="188" y2="110"/><line x1="110" y1="198" x2="110" y2="188"/><line x1="22" y1="110" x2="32" y2="110"/><line x1="172" y1="48" x2="166" y2="54"/><line x1="48" y1="48" x2="54" y2="54"/><line x1="172" y1="172" x2="166" y2="166"/><line x1="48" y1="172" x2="54" y2="166"/></g>
         <g id="needle" style="transform-origin:110px 110px;transition:transform .6s"><path d="M110 34 L121 62 L110 56 L99 62 Z" fill="#1aa3ff" filter="url(#glow)"/></g>
       </svg>
-      <div class="lbl"><div id="cDir">--</div><div id="hdg">---°</div></div>
+      <div class="lbl"><div id="cDir">--</div><div id="hdg">tap to start</div></div>
       <div class="tapeHide"><div id="tapeIn"></div></div>
     </div>
   </section>
@@ -271,7 +270,7 @@ body.night{filter:brightness(.92)}
 
   <section class="cards" id="tiles"></section>
   <section class="wide">
-    <div><svg class="ic"><use href="#i-odo"/></svg><div><span>Odometer</span><b id="bOdo">set in Settings</b></div></div>
+    <div><svg class="ic"><use href="#i-odo"/></svg><div><span>Odometer</span><b id="bOdo">not set</b></div></div>
     <div id="fuelSlot"></div>
     <div><svg class="ic"><use href="#i-road"/></svg><div><span>Range (est.)</span><b id="bRange">set in Care</b></div></div>
     <div><svg class="ic"><use href="#i-gauge"/></svg><div><span>Avg. mileage</span><b id="bAvg">--</b></div></div>
@@ -471,7 +470,7 @@ async function pushStatus(state,force){
   if(!navigator.onLine)return;
   if(!force&&Date.now()-lastPush<15000)return;
   lastPush=Date.now();
-  const f=lastFix||store.get('park',null);
+  const f=state==='parked'?(store.get('park',null)||lastFix):(lastFix||store.get('park',null));
   const body={car_key:carKey,state,lat:f?.lat??null,lng:f?.lng??null,kmh:Math.round(D.spd),rpm:Math.round(D.rpm),coolant:D.cool,volt:D.volt,fuel:D.fuel==null?null:Math.round(D.fuel),trip_km:cur?+cur.dist.toFixed(2):null,odo_km:odoTotal()!=null?Math.round(odoTotal()):null,fuel_left_l:fuelLeft()!=null?+fuelLeft().toFixed(1):null,fuel_l:cur?+(cur.fuel||0).toFixed(3):null,kmpl:D.eco!=null&&D.spd>5?+D.eco.toFixed(1):null,updated_at:new Date().toISOString()};
   try{const r=await api('car_status?on_conflict=car_key',{method:'POST',body:JSON.stringify(body)});if(r.ok){lastSync=Date.now();store.set('lastSync',lastSync);cloudPill()}}catch(e){}
 }
@@ -559,9 +558,9 @@ function carInfo(){
   const ds=dueSoon()[0];if(ds)parts.push(ds.d<0?`${ds.l} expired`:`${ds.l} due in ${ds.d} day${ds.d===1?'':'s'}`);
   if(fl!=null)parts.push(`Range ${Math.round(fl*avgKmpl())} km`);
   $('carInfo').textContent=parts.join(' · ');
-  $('bOdo').textContent=o!=null?Math.round(o).toLocaleString('en-IN')+' km':'set in Settings';
+  $('bOdo').textContent=o!=null?Math.round(o).toLocaleString('en-IN')+' km':'not set';
   $('bSvc').textContent=due>=0?due.toLocaleString('en-IN')+' km':'overdue';$('bSvc').className=due<0?'bad':due<500?'warn':'';
-  $('bRange').textContent=fl!=null?Math.round(fl*avgKmpl())+' km':'set in Car';
+  $('bRange').textContent=fl!=null?Math.round(fl*avgKmpl())+' km':'not set';
   $('bAvg').textContent=avgKmpl().toFixed(1)+' km/L';
   const hh=health();$('bHealth').textContent=hh.score==null?'measuring':hh.score+' / 100';$('bHealth').className=hh.score!=null&&hh.score<70?'bad':hh.score!=null&&hh.score<85?'warn':'';
   const d0=dueSoon()[0];$('bDoc').textContent=d0?(d0.d<0?d0.l+' expired':d0.l+' '+d0.d+'d'):'all clear';$('bDoc').className=d0?(d0.d<0?'bad':'warn'):'';
@@ -593,10 +592,10 @@ function render(){
   $('spdSrc').textContent=!obd&&gpsSpd!=null&&gpsSpd>2?'· GPS':'';
   const rpm=link==='on'?D.rpm:0;
   $('rpm').textContent=Math.round(rpm/10)*10;
-  const f=Math.min(rpm/7000,1);$('rpmArc').setAttribute('stroke-dasharray',`${(433.5*f).toFixed(1)} 578`);
+  const f=Math.min(rpm/7000,1);$('rpmArc').setAttribute('stroke-dasharray',`${(433.5*f).toFixed(1)} 578`);$('rpmArc').style.opacity=rpm>50?1:0;
   $('rpmArc').setAttribute('stroke',rpm>=6000?'#ff3b4e':'#00b4ff');
   $('shift').classList.toggle('on',engine&&rpm>=cfg.shift);
-  $('spdArc').setAttribute('stroke-dasharray',`${(768*Math.min(spd/200,1)).toFixed(1)} 1257`);$('spdArc').setAttribute('stroke',spd>=cfg.limit?'#ff3b4e':'url(#sg)');
+  $('spdArc').setAttribute('stroke-dasharray',`${(768*Math.min(spd/200,1)).toFixed(1)} 1257`);$('spdArc').style.opacity=spd>=0.5?1:0;$('spdArc').setAttribute('stroke',spd>=cfg.limit?'#ff3b4e':'url(#sg)');
   /* fuel: litres per hour from the air flow (MAF) or, on cars without it, from manifold pressure (K15 engine, 1462 cc) */
   D.lph=null;
   if(engine&&D.rpm>300){const air=D.maf!=null?D.maf:(D.map!=null?(D.rpm/120)*0.85*0.001462*(D.map*1000)/(287*((D.iat??30)+273.15))*1000:null);if(air!=null)D.lph=air/14.7/745*3600}
@@ -656,7 +655,31 @@ function drawTrace(){const sv=$('trace');const W=sv.clientWidth||280,H=64,mx=Mat
   sv.setAttribute('viewBox',`0 0 ${W} ${H}`);sv.innerHTML=`<line x1="0" x2="${W}" y1="${H-1}" y2="${H-1}" stroke="#00e5ff33"/><polyline points="${pts}" fill="none" stroke="#00e5ff" stroke-width="2" style="filter:drop-shadow(0 0 4px #00e5ff)"/>`}
 const DIRS={0:'N',45:'NE',90:'E',135:'SE',180:'S',225:'SW',270:'W',315:'NW'};
 $('tapeIn').innerHTML=Array.from({length:49},(_,i)=>{const d=((i*15-180)%360+360)%360;return `<span class="${DIRS[d]?'c':''}">${DIRS[d]||'·'}</span>`}).join('');
-let heading=null;function drawTape(){const el=$('tapeIn'),w=el.parentElement.clientWidth||300;const h=heading??0;el.style.transform=`translateX(${w/2-((h+180)/15)*30-15}px)`;$('hdg').textContent=heading==null?'---°':Math.round(heading)+'°';$('cDir').textContent=heading==null?'--':['N','NE','E','SE','S','SW','W','NW'][Math.round(heading/45)%8];$('needle').style.transform=`rotate(${heading??0}deg)`}
+let compassAsked=false,lastDraw=0,gpsHeadAt=0;
+function onOrient(e){
+  let h=null;
+  if(typeof e.webkitCompassHeading==='number'&&!isNaN(e.webkitCompassHeading))h=e.webkitCompassHeading;
+  else if(e.absolute&&e.alpha!=null)h=360-e.alpha;
+  if(h==null||Date.now()-gpsHeadAt<8000)return;
+  const o=(screen.orientation&&screen.orientation.angle)||window.orientation||0;
+  heading=((h+o)%360+360)%360;
+  if(Date.now()-lastDraw>250){lastDraw=Date.now();drawTape()}
+}
+async function startCompass(){
+  if(compassAsked)return;compassAsked=true;
+  try{if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){const r=await DeviceOrientationEvent.requestPermission();if(r!=='granted'){drawTape();return}}}catch(e){}
+  addEventListener('deviceorientationabsolute',onOrient);addEventListener('deviceorientation',onOrient);drawTape();
+}
+/* while moving, take the direction of travel from the phone's GPS points */
+async function phoneHeading(){
+  if(!engine||D.spd<8||!navigator.onLine)return;
+  const pp=await phonePts(Date.now()-60000,Date.now());if(pp.length<2)return;
+  const a=pp[pp.length-2],b=pp[pp.length-1];if(gdist([a.lat,a.lng],[b.lat,b.lng])<8)return;
+  const r=Math.PI/180,y=Math.sin((b.lng-a.lng)*r)*Math.cos(b.lat*r),x=Math.cos(a.lat*r)*Math.sin(b.lat*r)-Math.sin(a.lat*r)*Math.cos(b.lat*r)*Math.cos((b.lng-a.lng)*r);
+  heading=((Math.atan2(y,x)/r)+360)%360;gpsHeadAt=Date.now();drawTape();
+}
+setInterval(phoneHeading,6000);
+let heading=null;function drawTape(){const el=$('tapeIn'),w=el.parentElement.clientWidth||300;const h=heading??0;el.style.transform=`translateX(${w/2-((h+180)/15)*30-15}px)`;$('hdg').textContent=heading==null?(compassAsked?'no compass':'tap to start'):Math.round(heading)+'°';$('cDir').textContent=heading==null?'--':['N','NE','E','SE','S','SW','W','NW'][Math.round(heading/45)%8];$('needle').style.transform=`rotate(${heading??0}deg)`}
 function clock(){const d=new Date();$('dateTxt').textContent=d.toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'});$('clock').textContent=d.getHours().toString().padStart(2,'0')+':'+d.getMinutes().toString().padStart(2,'0');nightDim()}
 function nightDim(){const h=new Date().getHours();document.body.classList.toggle('night',cfg.night2&&(h>=19||h<6))}
 
@@ -724,6 +747,8 @@ function endTrip(){
 /* a drive left open (app closed while driving) is closed at its last point */
 if(cur){cur.end=(cur.pts[cur.pts.length-1]||[0,0,0,cur.start+cur.drive*1000])[3];const t=cur;cur=null;store.set('curTrip',null);if(t.drive>15||t.dist>0.05){saveTrips([t,...loadTrips()]);store.set('odo',store.get('odo',0)+t.dist);outbox.push(toCloud(t));store.set('outbox',outbox)}}
 
+/* exact points recorded by the phone's GPS for a time window */
+async function phonePts(a,b){if(!navigator.onLine)return[];try{const r=await api(`phone_points?select=t,lat,lng,spd&t=gte.${new Date(a-60000).toISOString()}&t=lte.${new Date(b+60000).toISOString()}&order=t.asc&limit=5000`,{headers:{Prefer:''}});return r.ok?await r.json():[]}catch(e){return[]}}
 /* snap a GPS trace onto real roads (free OSRM routing); falls back to the raw trace */
 async function snapRoute(pts,id){
   const ck='bz_snap_'+id;try{const c=localStorage.getItem(ck);if(c)return JSON.parse(c)}catch(e){}
@@ -766,6 +791,7 @@ async function showTrip(i){
   $('tripStats').innerHTML=[[t.dist.toFixed(1),'km'],[dur(((t.end||t.start)-t.start)/1000),'Duration'],[Math.round(avg),'Avg km/h'],[Math.round(t.max),'Top km/h'],[t.fuel?t.fuel.toFixed(2)+' L':'--','Fuel used (est.)'],[t.fuel>0.02?(t.dist/t.fuel).toFixed(1):'--','km/L (est.)'],[tripScore(t),'Drive score'],[`${t.hb||0} / ${t.ha||0} / ${t.rev||0}`,'Harsh brake / accel / rev']].map(([v,l])=>`<div class="tile"><div class="v num">${v}</div><div class="cap">${l}</div></div>`).join('');
   const a=t.pts[0],b=t.pts[t.pts.length-1],g=(p,l)=>`<a href="https://www.google.com/maps/search/?api=1&query=${p[0]},${p[1]}" target="_blank" rel="noopener">${l}</a>`;
   $('tripLinks').innerHTML=[a&&g(a,'Start in Maps'),b&&g(b,'Parked spot in Maps'),`Speed alerts: ${t.over||0}`,t.codes?.length?`Codes: ${t.codes.join(', ')}`:''].filter(Boolean).join(' · ');
+  {const pp=await phonePts(t.start,t.end||t.start);if(pp.length>Math.max(3,t.pts.length)){t={...t,pts:pp.map(x=>[x.lat,x.lng,x.spd??0,Date.parse(x.t)]),phone:true}}}
   if(t.pts.length<2){lmap=null;$('map').innerHTML='<p class="cap" style="padding:16px">No route recorded for this trip. Allow location in Bluefy to record routes.</p>';return}
   try{await needLeaflet()}catch(e){drawRoute(t);return}
   if(!lmap){$('map').innerHTML='';lmap=L.map('map',{maxZoom:16});L.layerGroup([L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:16,attribution:'Tiles © Esri, HERE, Garmin, © OpenStreetMap contributors'}),L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:16})]).addTo(lmap)}
@@ -773,7 +799,7 @@ async function showTrip(i){
   const ll=t.pts.map(p=>[p[0],p[1]]);
   layer=L.layerGroup([L.polyline(ll,{color:'#00a8ff',weight:5,opacity:.9}),L.circleMarker(ll[0],{radius:8,color:'#fff',fillColor:'#00a8ff',fillOpacity:1}).bindTooltip('Start '+fmtT(t.start)),L.circleMarker(ll[ll.length-1],{radius:8,color:'#fff',fillColor:'#ff3b3b',fillOpacity:1}).bindTooltip('Parked '+fmtT(t.end||t.start))]).addTo(lmap);
   setTimeout(()=>{lmap.invalidateSize();lmap.fitBounds(L.latLngBounds(ll),{padding:[30,30],maxZoom:16})},60);
-  const lay=layer;snapRoute(t.pts,t.id).then(legs=>{if(!legs||lay!==layer)return;lay.eachLayer(x=>{if(x instanceof L.Polyline&&!(x instanceof L.CircleMarker))lay.removeLayer(x)});legs.forEach(l=>L.polyline(l.ll,{color:'#00a8ff',weight:5,opacity:.95}).addTo(lay))});
+  const lay=layer;(t.phone?Promise.resolve(null):snapRoute(t.pts,t.id)).then(legs=>{if(!legs||lay!==layer)return;lay.eachLayer(x=>{if(x instanceof L.Polyline&&!(x instanceof L.CircleMarker))lay.removeLayer(x)});legs.forEach(l=>L.polyline(l.ll,{color:'#00a8ff',weight:5,opacity:.95}).addTo(lay))});
 }
 function drawRoute(t){
   lmap=null;const el=$('map'),W=el.clientWidth||600,H=el.clientHeight||360,P=24;
@@ -891,6 +917,7 @@ function engineOff(){
   const score=cur?tripScore(cur):null,km=cur?cur.dist:0;
   savePark();endTrip();render();
   say(`Engine off. ${score!=null&&km>0.3?'Drive score '+score+'. ':''}Goodbye, ${cfg.name}. Parking spot saved.`);
+  setTimeout(async()=>{const pp=await phonePts(Date.now()-240000,Date.now());const lp=pp[pp.length-1];if(lp){store.set('park',{lat:lp.lat,lng:lp.lng,at:Date.now(),src:'phone'});showPark();pushStatus('parked',true)}},45000);
   setTimeout(()=>{const p=store.get('park',null);notify('Brezza parked',`${km.toFixed(1)} km drive${score!=null?', score '+score:''}. Tap to see where it is parked.`,p?`https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}`:null)},4000);
   pushMeta();
 }
@@ -1082,7 +1109,7 @@ document.querySelectorAll('.sheet').forEach(s=>s.addEventListener('click',e=>{if
 /* ---------- start-up ---------- */
 let unlocked=false;
 function unlock(){
-  if(unlocked)return;unlocked=true;
+  if(unlocked)return;unlocked=true;startCompass();
   try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}
   try{navigator.wakeLock?.request('screen')}catch(e){}
 }

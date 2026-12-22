@@ -52,6 +52,12 @@ a{color:var(--acc)}
 .acts a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:12px;text-decoration:none}
 @media(max-width:480px){.grid4{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
+<div id="recBar" hidden style="background:#00a8ff;color:#001428;font-weight:600;padding:10px 14px;border-radius:12px;margin-bottom:12px">Recording your route with this phone's GPS. Keep My Brezza open on screen while driving.</div>
+<section class="card" id="gpsCard">
+  <div class="cap" style="margin-bottom:6px">Exact routes from this phone</div>
+  <p style="margin:0 0 10px" id="gpsTxt">Your iPad has no GPS chip, so routes from it are rough. Turn this on and keep My Brezza open while you drive: this phone records the exact route and parking spot.</p>
+  <div class="acts"><button id="gpsBtn" class="go">Turn on phone GPS</button></div>
+</section>
 <section class="card" id="live">
   <div class="row1"><span class="badge" id="badge"><i></i><span id="stateTxt">Loading…</span></span><span class="cap" id="ago"></span></div>
   <div id="carMap"></div>
@@ -190,6 +196,26 @@ const tile=(v,l)=>`<div><div class="v num">${v}</div><div class="cap">${l}</div>
 $('codeForm').addEventListener('submit',e=>{e.preventDefault();const k=($('codeIn').value.match(/(bz[a-z0-9]{18,62})/)||[])[1];if(k)location.href=location.pathname+'?k='+k;else $('codeIn').value='That code does not look right'});
 if(!carKey){$('pair').hidden=false;document.querySelectorAll('#live,#listView,.card').forEach(e=>e.hidden=true)}
 else{
+  /* ---- phone GPS recorder ---- */
+  let gpsOn=ls.get('bz_gps')==='1',watchId=null,buf=[],lastPt=null,recUntil=0,wl=null;
+  const recording=()=>gpsOn&&Date.now()<recUntil;
+  function gpsUi(){$('gpsBtn').textContent=gpsOn?'Turn off phone GPS':'Turn on phone GPS';$('gpsTxt').textContent=gpsOn?'On. While the car is driving and this app is open, this phone records the exact route and parking spot.':'Your iPad has no GPS chip, so routes from it are rough. Turn this on and keep My Brezza open while you drive: this phone records the exact route and parking spot.';$('recBar').hidden=!recording()}
+  function startWatch(){if(watchId!=null||!navigator.geolocation)return;watchId=navigator.geolocation.watchPosition(onPos,e=>{if(e.code===1){gpsOn=false;ls.set('bz_gps','0');gpsUi();alert0('Location is blocked for Safari. Allow it in Settings → Privacy → Location Services → Safari Websites.')}},{enableHighAccuracy:true,maximumAge:2000,timeout:20000})}
+  function alert0(t){$('gpsTxt').textContent=t}
+  function onPos(pos){
+    if(!recording())return;const c=pos.coords,pt={car_key:carKey,t:new Date(pos.timestamp).toISOString(),lat:+c.latitude.toFixed(6),lng:+c.longitude.toFixed(6),spd:c.speed!=null&&c.speed>=0?+(c.speed*3.6).toFixed(1):null,acc:c.accuracy?Math.round(c.accuracy):null};
+    if(c.accuracy>60)return;
+    if(lastPt&&gdist([lastPt.lat,lastPt.lng],[pt.lat,pt.lng])<12&&pos.timestamp-Date.parse(lastPt.t)<15000)return;
+    lastPt=pt;buf.push(pt);
+  }
+  async function flushPts(){if(!buf.length||!navigator.onLine)return;const b=buf.splice(0,buf.length);
+    try{const r=await fetch(API+'phone_points?on_conflict=car_key,t',{method:'POST',headers:{apikey:KEY,'x-car-key':carKey,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(b)});if(!r.ok)buf.unshift(...b)}catch(e){buf.unshift(...b)}}
+  setInterval(flushPts,15000);
+  async function keepAwake(on){try{if(on&&!wl&&navigator.wakeLock)wl=await navigator.wakeLock.request('screen');if(!on&&wl){wl.release();wl=null}}catch(e){}}
+  $('gpsBtn').onclick=()=>{gpsOn=!gpsOn;ls.set('bz_gps',gpsOn?'1':'0');if(gpsOn&&navigator.geolocation)navigator.geolocation.getCurrentPosition(()=>{},()=>{},{enableHighAccuracy:true});if(gpsOn)startWatch();gpsUi()};
+  if(gpsOn)startWatch();gpsUi();
+  async function phonePts(a,b){try{return await get(`phone_points?select=t,lat,lng,spd&t=gte.${new Date(Date.parse(a)-60000).toISOString()}&t=lte.${new Date(Date.parse(b)+60000).toISOString()}&order=t.asc&limit=5000`)}catch(e){return[]}}
+
   /* ---- live car ---- */
   let cmap=null,mark=null,lastState=null;
   async function live(){
@@ -198,11 +224,13 @@ else{
       if(!s){$('stateTxt').textContent='Waiting for the car';$('ago').textContent='Drive once with the iPad connected';return}
       const fresh=Date.now()-new Date(s.updated_at)<120000,driving=s.state==='driving'&&fresh;
       lastState=driving?'driving':'parked';
+      if(driving){recUntil=Date.now()+180000;if(gpsOn)startWatch()}keepAwake(recording());gpsUi();
       $('badge').className='badge '+(driving?'drive':'park');
       $('stateTxt').textContent=driving?'Driving now':'Parked';
       $('ago').textContent='Updated '+ago(s.updated_at);
       $('liveStats').innerHTML=driving?tile(Math.round(s.kmh??0),'km/h')+tile(s.trip_km!=null?(+s.trip_km).toFixed(1):'--','km this drive')+tile(s.kmpl!=null?(+s.kmpl).toFixed(1):'--','km/L now')+tile(s.coolant!=null?Math.round(s.coolant)+'°':'--','Coolant')
         :tile(new Date(s.updated_at).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})+', '+new Date(s.updated_at).toLocaleDateString(undefined,{day:'numeric',month:'short'}),'Parked at')+tile(s.volt!=null?(+s.volt).toFixed(1):'--','Battery V')+tile(s.odo_km!=null?Math.round(s.odo_km).toLocaleString('en-IN'):'--','Odometer km')+tile(s.fuel!=null?Math.round(s.fuel)+'%':'--','Fuel left (est.)');
+      if(!driving&&gpsOn){const pp=await phonePts(new Date(Date.parse(s.updated_at)-600000).toISOString(),new Date(Date.parse(s.updated_at)+120000).toISOString());const lp=pp[pp.length-1];if(lp){s.lat=lp.lat;s.lng=lp.lng}}
       if(s.lat!=null){
         const ll=[s.lat,s.lng];
         $('navBtn').href=`https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lng}&travelmode=walking`;
@@ -273,12 +301,13 @@ else{
   let tmap=null,tl=null;
   async function openTrip(t){
     if(!t)return;
-    $('listView').hidden=true;$('live').hidden=true;$('weekCard').hidden=true;['reportCard','fuelCard','docCard','alertCard','healthCard'].forEach(i=>$(i).hidden=true);$('detail').hidden=false;scrollTo(0,0);
+    $('listView').hidden=true;$('live').hidden=true;$('weekCard').hidden=true;['reportCard','fuelCard','docCard','alertCard','healthCard','gpsCard'].forEach(i=>$(i).hidden=true);$('detail').hidden=false;scrollTo(0,0);
     $('dTitle').textContent=fmtD(t.started_at);
     $('dSub').textContent=`${fmtT(t.started_at)} to ${fmtT(t.ended_at)}`;
     $('dStats').innerHTML=tile((+t.dist_km).toFixed(1),'km')+tile(dur((new Date(t.ended_at)-new Date(t.started_at))/1000),'duration')+tile(Math.round(t.avg_kmh),'avg km/h')+tile(Math.round(t.top_kmh),'top km/h')+tile(t.fuel_l?(+t.fuel_l).toFixed(2)+' L':'--','fuel used (est.)')+tile(t.fuel_l>0.02?(t.dist_km/t.fuel_l).toFixed(1):'--','km/L (est.)')+tile(t.score??'--','drive score')+tile(`${t.harsh_brake||0} / ${t.harsh_accel||0} / ${t.over_rev||0}`,'harsh brake / accel / rev');
     let pts=[];
     try{const [r]=await get(`trips?select=pts&id=eq.${t.id}`);pts=r?.pts||[]}catch(e){}
+    let fromPhone=false;{const pp=await phonePts(t.started_at,t.ended_at);if(pp.length>Math.max(3,pts.length)){pts=pp.map(x=>[x.lat,x.lng,x.spd??0,Date.parse(x.t)]);fromPhone=true}}
     if(pts.length>1)chart(pts);
     if(!hasMap()){noMap('tripMap');if(pts.length>1){const a=pts[0],b=pts[pts.length-1];$('dLinks').innerHTML=`<a href="https://www.google.com/maps/search/?api=1&query=${a[0]},${a[1]}" target="_blank" rel="noopener">Start in Maps</a> · <a href="https://www.google.com/maps/search/?api=1&query=${b[0]},${b[1]}" target="_blank" rel="noopener">Parked spot in Maps</a>`}return}
     if(!tmap){tmap=L.map('tripMap',{maxZoom:16});tiles().addTo(tmap)}
@@ -290,10 +319,10 @@ else{
       segs.push(L.circleMarker([a[0],a[1]],{radius:8,color:'#fff',fillColor:'#00a8ff',fillOpacity:1}).bindTooltip('Start '+fmtT(t.started_at)));
       segs.push(L.circleMarker([b[0],b[1]],{radius:8,color:'#fff',fillColor:'#ff3b3b',fillOpacity:1}).bindTooltip('Parked '+fmtT(t.ended_at)));
       tl=L.layerGroup(segs).addTo(tmap);
-      snapRoute(pts,t.id).then(legs=>{if(!legs||!tl)return;segs.slice(0,-2).forEach(s=>tl.removeLayer(s));
+      (fromPhone?Promise.resolve(null):snapRoute(pts,t.id)).then(legs=>{if(!legs||!tl)return;segs.slice(0,-2).forEach(s=>tl.removeLayer(s));
         legs.forEach(l=>L.polyline(l.ll,{color:col(l.v),weight:5,opacity:.95}).addTo(tl));$('snapNote').textContent='Route matched to roads from the recorded GPS points.'});
       setTimeout(()=>{tmap.invalidateSize();tmap.fitBounds(L.latLngBounds(pts.map(p=>[p[0],p[1]])),{padding:[24,24],maxZoom:16})},60);
-      $('snapNote').textContent=pts.length<8?`Only ${pts.length} GPS points were recorded on this trip, so the line may be approximate.`:'';
+      $('snapNote').textContent=fromPhone?'Exact route recorded by your phone GPS.':pts.length<8?`Only ${pts.length} GPS points were recorded on this trip, so the line may be approximate.`:'';
       $('dLinks').innerHTML=`<a href="https://www.google.com/maps/search/?api=1&query=${a[0]},${a[1]}" target="_blank" rel="noopener">Start in Maps</a> · <a href="https://www.google.com/maps/search/?api=1&query=${b[0]},${b[1]}" target="_blank" rel="noopener">Parked spot in Maps</a> · Speed alerts: ${t.over_count||0}`+(t.codes?.length?` · Warning codes: ${t.codes.map(esc).join(', ')}`:'');
     }else{
       tl=null;setTimeout(()=>tmap.invalidateSize(),60);
@@ -307,7 +336,7 @@ else{
     svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
     svg.innerHTML=`<line x1="${P}" x2="${W-P}" y1="${y(100)}" y2="${y(100)}" stroke="#ff3b3b55" stroke-dasharray="4 4"/><text x="${W-P}" y="${y(100)-4}" fill="#8a96a3" font-size="11" text-anchor="end">100</text><polyline points="${line}" fill="none" stroke="#00a8ff" stroke-width="2.5" stroke-linejoin="round"/><text x="${P}" y="${H-6}" fill="#8a96a3" font-size="11">${fmtT(t0)}</text><text x="${W-P}" y="${H-6}" fill="#8a96a3" font-size="11" text-anchor="end">${fmtT(t1)}</text><text x="${P}" y="14" fill="#8a96a3" font-size="11">top ${Math.round(mx)} km/h</text>`;
   }
-  $('back').onclick=()=>{$('detail').hidden=true;$('listView').hidden=false;$('live').hidden=false;$('weekCard').hidden=false;['reportCard','fuelCard','docCard','alertCard','healthCard'].forEach(i=>$(i).hidden=false);cmap&&setTimeout(()=>cmap.invalidateSize(),50)};
+  $('back').onclick=()=>{$('detail').hidden=true;$('listView').hidden=false;$('live').hidden=false;$('weekCard').hidden=false;['reportCard','fuelCard','docCard','alertCard','healthCard','gpsCard'].forEach(i=>$(i).hidden=false);cmap&&setTimeout(()=>cmap.invalidateSize(),50)};
   $('refresh').onclick=()=>{live();loadTrips().then(loadMeta)};
   live();loadTrips().then(loadMeta);
   setInterval(()=>{if(document.visibilityState==='visible')live()},lastState==='driving'?10000:20000);
