@@ -30,15 +30,11 @@ a{color:var(--acc)}
 </head>
 <body>
 <div class="wrap">
-
 <style>
 .top{display:flex;align-items:center;gap:10px;margin-bottom:14px}
 .top h1{flex:1;margin:0;font:600 26px/1.1 "Inter Tight",sans-serif}
 .top h1 span{color:var(--acc);text-shadow:0 0 18px #00a8ff88}
-</style>
-<div class="top"><h1>My <span>Brezza</span></h1><button id="refresh">Refresh</button></div>
-
-<style>
+</style><style>
 #live .row1{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .badge{display:inline-flex;align-items:center;gap:8px;font-weight:600;padding:6px 12px;border-radius:99px;border:1px solid var(--line)}
 .badge i{width:9px;height:9px;border-radius:50%;background:#555}
@@ -51,33 +47,13 @@ a{color:var(--acc)}
 .acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
 .acts a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:12px;text-decoration:none}
 @media(max-width:480px){.grid4{grid-template-columns:repeat(2,minmax(0,1fr))}}
-</style>
-<div id="recBar" hidden style="background:#00a8ff;color:#001428;font-weight:600;padding:10px 14px;border-radius:12px;margin-bottom:12px">Recording your route with this phone's GPS. Keep My Brezza open on screen while driving.</div>
-<section class="card" id="gpsCard">
-  <div class="cap" style="margin-bottom:6px">Exact routes from this phone</div>
-  <p style="margin:0 0 10px" id="gpsTxt">Your iPad has no GPS chip, so routes from it are rough. Turn this on and keep My Brezza open while you drive: this phone records the exact route and parking spot.</p>
-  <div class="acts"><button id="gpsBtn" class="go">Turn on phone GPS</button></div>
-</section>
-<section class="card" id="live">
-  <div class="row1"><span class="badge" id="badge"><i></i><span id="stateTxt">Loading…</span></span><span class="cap" id="ago"></span></div>
-  <div id="carMap"></div>
-  <div class="grid4" id="liveStats"></div>
-  <div class="acts"><a class="go" id="navBtn" href="#" target="_blank" rel="noopener">Navigate to my car</a><a id="shareBtn" href="#" target="_blank" rel="noopener" style="border:1px solid var(--line)">Open in Maps</a></div>
-</section>
-
-<section class="card" id="weekCard">
-  <div class="cap" style="margin-bottom:8px">Last 7 days</div>
-  <div class="grid4" id="week"></div>
-</section>
-
-<style>
+</style><style>
 .day{margin:18px 0 6px;font-size:13px;color:var(--dim)}
 .trip{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(3,minmax(0,1fr));gap:8px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:14px;margin-bottom:8px;background:var(--panel);cursor:pointer;width:100%;text-align:left}
 .trip b{display:block;font-weight:500}
 .flag{color:var(--red);font-size:12px}
 @media(max-width:480px){.trip{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
-</style>
-<style>
+</style><style>
 .due{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line)}
 .due:last-child{border-bottom:0}
 .due b{font-weight:600}.due.soon b{color:var(--warn)}.due.late b{color:var(--red)}
@@ -86,9 +62,72 @@ a{color:var(--acc)}
 #monthSel{font:inherit;font-size:16px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px}
 .place{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
 code{color:var(--acc);word-break:break-all}
+</style><style>
+#detail[hidden]{display:none}
+#tripMap{height:340px;border-radius:14px;border:1px solid var(--line);margin:12px 0}
+#chart{width:100%;height:140px;display:block}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--dim)}
+.legend i{display:inline-block;width:18px;height:4px;border-radius:2px;margin-right:6px;vertical-align:middle}
+</style><style>
+#pair{text-align:center;padding:40px 10px}
+#pair h2{font:600 28px/1.1 "Inter Tight",sans-serif}
 </style>
+<style>
+body{padding:0}
+.wrap{padding:0 16px calc(96px + env(safe-area-inset-bottom));max-width:640px}
+.appbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;margin:0 -16px 12px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;background:#000c;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid #0f244088}
+.appbar h1{flex:1;margin:0;font:600 26px/1.1 "Inter Tight",sans-serif}
+.appbar h1 span{color:var(--acc);text-shadow:0 0 18px #00a8ff88}
+#refresh{width:44px;padding:0;font-size:20px;border-radius:50%}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(4,1fr);padding:6px 6px calc(6px + env(safe-area-inset-bottom));background:#020811ee;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line)}
+.tabbar button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:3px;min-height:52px;padding:4px 0;color:var(--dim);font-size:12px;font-weight:500;border-radius:12px}
+.tabbar svg{width:26px;height:26px}
+.tabbar button.on{color:var(--acc)}
+.tabbar button.on svg{filter:drop-shadow(0 0 8px #00a8ffaa)}
+.quick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.quick a,.quick button{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;min-height:76px;padding:12px 14px;border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--ink);text-decoration:none;font-weight:600;text-align:left}
+.quick small{font-weight:400;font-size:13px;color:var(--dim)}
+.quick .on small{color:var(--ok)}
+.quick svg{width:24px;height:24px;color:var(--acc)}
+.screen{position:fixed;inset:0;z-index:40;background:var(--bg);overflow:auto;-webkit-overflow-scrolling:touch;padding:0 16px calc(24px + env(safe-area-inset-bottom))}
+.sbar{position:sticky;top:0;z-index:5;margin:0 -16px;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;background:#000c;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+#back{border:0;background:none;color:var(--acc);font-size:18px;padding:0 6px}
+.sec{font-size:13px;color:var(--dim);text-transform:uppercase;letter-spacing:.08em;margin:18px 4px 8px}
+#carMap{height:300px}
+#live .acts{display:none}
+.mbar{height:6px;border-radius:9px;background:#13283f;margin:6px 0 2px;overflow:hidden}.mbar i{display:block;height:100%;background:var(--acc)}
+.mi{padding:9px 0;border-bottom:1px solid var(--line)}.mi:last-child{border-bottom:0}
+.mi .t{display:flex;justify-content:space-between;gap:10px}.mi .t span{font-size:13px;color:var(--dim);text-align:right}
+.mi.soon .mbar i{background:var(--warn)}.mi.soon .t span{color:var(--warn)}.mi.late .mbar i{background:var(--red)}.mi.late .t span{color:var(--red)}
+</style>
+<header class="appbar"><h1 id="tabTitle">My <span>Brezza</span></h1><button id="refresh" type="button" aria-label="Refresh">↻</button></header>
+<div id="recBar" hidden style="background:#00a8ff;color:#001428;font-weight:600;padding:10px 14px;border-radius:12px;margin-bottom:12px">Recording your route with this phone's GPS. Keep My Brezza open on screen while driving.</div>
+<section class="tab" data-tab="home">
+<section class="card" id="live">
+  <div class="row1"><b style="font-size:17px">Your car</b><span class="badge" id="badge"><i></i><span id="stateTxt">Loading…</span></span><span class="cap" id="ago"></span></div>
+  <div id="carMap"></div>
+  <div class="grid4" id="liveStats"></div>
+  <div class="acts"><a class="go" id="navBtn" href="#" target="_blank" rel="noopener">Navigate to my car</a><a id="shareBtn" href="#" target="_blank" rel="noopener" style="border:1px solid var(--line)">Open in Maps</a></div>
+</section>
+<div class="quick">
+  <a id="qNav" href="#" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l7 19-7-4-7 4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Walk to my car<small>Google Maps directions</small></a>
+  <button id="qShare" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Share live<small>Send a link to family</small></button>
+  <button id="qGuard" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Guard<small id="qGuardS">Off</small></button>
+  <button id="qGps" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.1 7-11a7 7 0 0 0-14 0c0 4.9 7 11 7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Phone GPS<small id="qGpsS">Off</small></button>
+</div>
+<section class="card" id="gpsCard">
+  <div class="cap" style="margin-bottom:6px">Exact routes from this phone</div>
+  <p style="margin:0 0 10px" id="gpsTxt">Your iPad has no GPS chip, so routes from it are rough. Turn this on and keep My Brezza open while you drive: this phone records the exact route and parking spot.</p>
+  <div class="acts"><button id="gpsBtn" class="go">Turn on phone GPS</button></div>
+</section>
+<section class="card" id="weekCard">
+  <div class="cap" style="margin-bottom:8px">Last 7 days</div>
+  <div class="grid4" id="week"></div>
+</section>
+</section>
+<section class="tab" data-tab="trips" hidden>
 <section id="listView">
-  <h2 style="font-size:20px;margin:6px 0">Trips</h2>
+  
   <div id="trips" class="cap">Loading trips…</div>
 </section>
 <section class="card" id="reportCard">
@@ -97,11 +136,8 @@ code{color:var(--acc);word-break:break-all}
   <div class="cap" style="margin:14px 0 4px">Most visited places</div>
   <div id="places" class="cap"></div>
 </section>
-<section class="card" id="fuelCard">
-  <div class="cap" style="margin-bottom:8px">Fuel and costs</div>
-  <div class="grid4" id="fuelStats"></div>
-  <div id="fuelList" style="margin-top:8px"></div>
 </section>
+<section class="tab" data-tab="car" hidden>
 <section class="card" id="healthCard">
   <div class="cap" style="margin-bottom:6px">Vehicle health</div>
   <div style="display:flex;align-items:baseline;gap:10px"><b id="hScore" style="font:600 46px/1 'Inter Tight',sans-serif;color:var(--acc)">--</b><span class="cap">out of 100</span></div>
@@ -109,10 +145,21 @@ code{color:var(--acc);word-break:break-all}
   <div class="cap" style="margin:12px 0 4px">Diagnostic history</div>
   <div id="dHist" class="cap"></div>
 </section>
+<section class="card" id="fuelCard">
+  <div class="cap" style="margin-bottom:8px">Fuel and costs</div>
+  <div class="grid4" id="fuelStats"></div>
+  <div id="fuelList" style="margin-top:8px"></div>
+</section>
+<section class="card" id="maintCard">
+  <div class="cap" style="margin-bottom:6px">Maintenance</div>
+  <div id="maint" class="cap">Appears after you record jobs in Maintenance on the iPad.</div>
+</section>
 <section class="card" id="docCard">
   <div class="cap" style="margin-bottom:6px">Documents and service</div>
   <div id="docs"></div>
 </section>
+</section>
+<section class="tab" data-tab="safety" hidden>
 <section class="card" id="guardCard">
   <div class="row1"><div class="cap">Guard mode</div><span class="badge" id="gBadge"><i></i><span id="gTxt">Off</span></span></div>
   <p style="margin:6px 0 10px">Turn this on when you leave the car. If the engine starts while it's on, this phone gets an urgent alert with the car's location. Needs the ntfy alerts below.</p>
@@ -131,17 +178,17 @@ code{color:var(--acc);word-break:break-all}
   <div class="acts"><button id="copyTopic">Copy topic</button></div>
   <p class="cap">You'll get a notification when the car starts, parks, goes over speed, overheats or runs low on fuel. Keep the topic private.</p>
 </section>
-
-
-<style>
-#detail[hidden]{display:none}
-#tripMap{height:340px;border-radius:14px;border:1px solid var(--line);margin:12px 0}
-#chart{width:100%;height:140px;display:block}
-.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--dim)}
-.legend i{display:inline-block;width:18px;height:4px;border-radius:2px;margin-right:6px;vertical-align:middle}
-</style>
-<section id="detail" hidden>
-  <button id="back">← All trips</button>
+</section>
+<section id="pair" hidden>
+  <h2>Connect to your car</h2>
+  <p class="cap">On the iPad in your car, tap <b>Connect phone</b> and scan the code with this phone's camera.</p>
+  <p class="cap">Or paste the link from the iPad here:</p>
+  <form id="codeForm" style="display:flex;gap:8px;max-width:420px;margin:12px auto"><input id="codeIn" aria-label="Link or code from the iPad" placeholder="Paste link from iPad" style="flex:1;font:inherit;font-size:16px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px"><button class="go">Connect</button></form>
+  <p class="cap">Then in Safari tap Share, then <b>Add to Home Screen</b>, so My Brezza opens like an app.</p>
+</section>
+</div>
+<section id="detail" class="screen" hidden>
+  <div class="sbar"><button id="back" aria-label="Back to trips">‹ Trips</button></div>
   <h2 id="dTitle" style="font-size:20px;margin:14px 0 4px"></h2>
   <div class="cap" id="dSub"></div>
   <div id="tripMap"></div>
@@ -151,20 +198,12 @@ code{color:var(--acc);word-break:break-all}
   <div class="card"><div class="cap" style="margin-bottom:6px">Speed through the trip</div><svg id="chart"></svg></div>
   <div class="card cap" id="dLinks"></div>
 </section>
-
-<style>
-#pair{text-align:center;padding:40px 10px}
-#pair h2{font:600 28px/1.1 "Inter Tight",sans-serif}
-</style>
-<section id="pair" hidden>
-  <h2>Connect to your car</h2>
-  <p class="cap">On the iPad in your car, tap <b>Connect phone</b> and scan the code with this phone's camera.</p>
-  <p class="cap">Or paste the link from the iPad here:</p>
-  <form id="codeForm" style="display:flex;gap:8px;max-width:420px;margin:12px auto"><input id="codeIn" aria-label="Link or code from the iPad" placeholder="Paste link from iPad" style="flex:1;font:inherit;font-size:16px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px"><button class="go">Connect</button></form>
-  <p class="cap">Then in Safari tap Share, then <b>Add to Home Screen</b>, so My Brezza opens like an app.</p>
-</section>
-
-</div>
+<nav class="tabbar" aria-label="Sections">
+  <button type="button" data-t="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Home</button>
+  <button type="button" data-t="trips"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18a2.5 2.5 0 1 0 0 .01M18 3a3 3 0 0 0-3 3c0 2.2 3 5 3 5s3-2.8 3-5a3 3 0 0 0-3-3zM8 16c3-1 2-5 6-5 2 0 3-1 4-2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Trips</button>
+  <button type="button" data-t="car"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 16h14M6 16l1.5-5h9L18 16M7 16v3M17 16v3M8 13.5h.01M16 13.5h.01M4 11h16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Car</button>
+  <button type="button" data-t="safety"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Safety</button>
+</nav>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
@@ -205,7 +244,7 @@ function gdist(a,b){const R=6371e3,r=Math.PI/180,dx=(b[1]-a[1])*r*Math.cos(a[0]*
 const tile=(v,l)=>`<div><div class="v num">${v}</div><div class="cap">${l}</div></div>`;
 
 $('codeForm').addEventListener('submit',e=>{e.preventDefault();const k=($('codeIn').value.match(/(bz[a-z0-9]{18,62})/)||[])[1];if(k)location.href=location.pathname+'?k='+k;else $('codeIn').value='That code does not look right'});
-if(!carKey){$('pair').hidden=false;document.querySelectorAll('#live,#listView,.card').forEach(e=>e.hidden=true)}
+if(!carKey){$('pair').hidden=false;document.querySelectorAll('.tab,.tabbar,#refresh,#recBar').forEach(e=>e.hidden=true)}
 else{
   /* ---- phone GPS recorder ---- */
   let gpsOn=ls.get('bz_gps')==='1',watchId=null,buf=[],lastPt=null,recUntil=0,wl=null;
@@ -225,7 +264,7 @@ else{
   async function keepAwake(on){try{if(on&&!wl&&navigator.wakeLock)wl=await navigator.wakeLock.request('screen');if(!on&&wl){wl.release();wl=null}}catch(e){}}
   $('gpsBtn').onclick=()=>{gpsOn=!gpsOn;ls.set('bz_gps',gpsOn?'1':'0');if(gpsOn&&navigator.geolocation)navigator.geolocation.getCurrentPosition(()=>{},()=>{},{enableHighAccuracy:true});if(gpsOn)startWatch();gpsUi()};
   if(gpsOn)startWatch();gpsUi();
-  async function phonePts(a,b){try{return await get(`phone_points?select=t,lat,lng,spd&t=gte.${new Date(Date.parse(a)-60000).toISOString()}&t=lte.${new Date(Date.parse(b)+60000).toISOString()}&order=t.asc&limit=5000`)}catch(e){return[]}}
+  async function phonePts(a,b){try{return await get(`phone_points?select=t,lat,lng,spd,acc&t=gte.${new Date(Date.parse(a)-5000).toISOString()}&t=lte.${new Date(Date.parse(b)+5000).toISOString()}&order=t.asc&limit=5000`)}catch(e){return[]}}
 
   /* ---- live car ---- */
   let cmap=null,mark=null,lastState=null;
@@ -235,19 +274,19 @@ else{
       if(!s){$('stateTxt').textContent='Waiting for the car';$('ago').textContent='Drive once with the iPad connected';return}
       const fresh=Date.now()-new Date(s.updated_at)<120000,driving=s.state==='driving'&&fresh;
       lastState=driving?'driving':'parked';
-      if(driving){recUntil=Date.now()+180000;if(gpsOn)startWatch()}keepAwake(recording());gpsUi();
+      if(driving){recUntil=Date.now()+30000;if(gpsOn)startWatch()}keepAwake(recording());gpsUi();
       $('badge').className='badge '+(driving?'drive':'park');
       $('stateTxt').textContent=driving?'Driving now':'Parked';
       $('ago').textContent='Updated '+ago(s.updated_at);
       $('liveStats').innerHTML=driving?tile(Math.round(s.kmh??0),'km/h')+tile(s.trip_km!=null?(+s.trip_km).toFixed(1):'--','km this drive')+tile(s.kmpl!=null?(+s.kmpl).toFixed(1):'--','km/L now')+tile(s.coolant!=null?Math.round(s.coolant)+'°':'--','Coolant')
         :tile(new Date(s.updated_at).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})+', '+new Date(s.updated_at).toLocaleDateString(undefined,{day:'numeric',month:'short'}),'Parked at')+tile(s.volt!=null?(+s.volt).toFixed(1):'--','Battery V')+tile(s.odo_km!=null?Math.round(s.odo_km).toLocaleString('en-IN'):'--','Odometer km')+tile(s.fuel!=null?Math.round(s.fuel)+'%':'--','Fuel left (est.)');
-      if(!driving&&gpsOn){const pp=await phonePts(new Date(Date.parse(s.updated_at)-600000).toISOString(),new Date(Date.parse(s.updated_at)+120000).toISOString());const lp=pp[pp.length-1];if(lp){s.lat=lp.lat;s.lng=lp.lng}}
+      if(driving){const pp=await phonePts(new Date(Date.now()-60000).toISOString(),new Date().toISOString());const lp=pp[pp.length-1];if(lp){s.lat=lp.lat;s.lng=lp.lng}}
       if(s.lat!=null){
         const ll=[s.lat,s.lng];
         $('navBtn').href=`https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lng}&travelmode=walking`;
         $('shareBtn').href=`https://www.google.com/maps/search/?api=1&query=${s.lat},${s.lng}`;
         if(!hasMap()){noMap('carMap');return}
-        if(!cmap){cmap=L.map('carMap',{zoomControl:false,maxZoom:16});tiles().addTo(cmap);cmap.setView(ll,16)}
+        if(!cmap){cmap=L.map('carMap',{zoomControl:false,maxZoom:18});tiles().addTo(cmap);cmap.setView(ll,17)}
         if(!mark)mark=L.circleMarker(ll,{radius:11,color:'#fff',weight:3,fillColor:'#00a8ff',fillOpacity:1}).addTo(cmap);
         mark.setLatLng(ll);if(driving)cmap.panTo(ll);
         $('navBtn').href=`https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lng}&travelmode=walking`;
@@ -303,6 +342,7 @@ else{
     $('hItems').innerHTML=h?h.items.map(x=>`<div class="due ${x.ok===false?'late':''}"><span>${esc(x.l)}</span><b style="font-weight:500;max-width:62%;text-align:right;font-size:14px">${esc(x.note)}</b></div>`).join(''):'<p class="cap">Appears after the iPad has connected to the car.</p>';
     const dl=meta.diagLog||[];$('dHist').innerHTML=dl.length?dl.map(e=>`<div class="due"><span>${new Date(e.at).toLocaleDateString(undefined,{day:'numeric',month:'short'})}${e.cleared?' · cleared':''}</span><b>${esc([...(e.codes||[]),...(e.pending||[]).map(c=>c+' pending')].join(', '))}</b></div>`).join(''):'No warning codes recorded.';
     try{const ph=await get('doc_photos?select=doc,img');ph.forEach(x=>{const row=document.querySelector(`[data-docrow="${x.doc}"]`);if(row&&!row.querySelector('a')){const a=document.createElement('a');a.href='#';a.textContent=' View photo';a.onclick=e=>{e.preventDefault();const w=document.createElement('div');w.style.cssText='position:fixed;inset:0;background:#000e;z-index:50;display:grid;place-items:center';w.innerHTML='<img alt="Document photo" style="max-width:95vw;max-height:85vh">';w.firstChild.src=x.img;w.onclick=()=>w.remove();document.body.appendChild(w)};row.querySelector('span').appendChild(a)}})}catch(e){}
+    const mt=meta.maint||[];if(mt.some(x=>x.known))$('maint').innerHTML=mt.map(x=>`<div class="mi ${!x.known?'':x.pct>=1?'late':x.pct>=0.85?'soon':''}"><div class="t"><b style="font-weight:500;color:var(--ink)">${esc(x.l)}</b><span>${esc(x.txt)}</span></div>${x.known?`<div class="mbar"><i style="width:${Math.min(100,Math.max(3,x.pct*100))}%"></i></div>`:''}</div>`).join('');
     report();
   }
   $('topic').textContent='brezza-'+carKey.slice(2,26);
@@ -312,7 +352,7 @@ else{
   let tmap=null,tl=null;
   async function openTrip(t){
     if(!t)return;
-    $('listView').hidden=true;$('live').hidden=true;$('weekCard').hidden=true;['reportCard','fuelCard','docCard','alertCard','healthCard','gpsCard'].forEach(i=>$(i).hidden=true);$('detail').hidden=false;scrollTo(0,0);
+    $('detail').hidden=false;$('detail').scrollTop=0;history.pushState({trip:1},'');
     $('dTitle').textContent=fmtD(t.started_at);
     $('dSub').textContent=`${fmtT(t.started_at)} to ${fmtT(t.ended_at)}`;
     $('dStats').innerHTML=tile((+t.dist_km).toFixed(1),'km')+tile(dur((new Date(t.ended_at)-new Date(t.started_at))/1000),'duration')+tile(Math.round(t.avg_kmh),'avg km/h')+tile(Math.round(t.top_kmh),'top km/h')+tile(t.fuel_l?(+t.fuel_l).toFixed(2)+' L':'--','fuel used (est.)')+tile(t.fuel_l>0.02?(t.dist_km/t.fuel_l).toFixed(1):'--','km/L (est.)')+tile(t.score??'--','drive score')+tile(`${t.harsh_brake||0} / ${t.harsh_accel||0} / ${t.over_rev||0}`,'harsh brake / accel / rev');
@@ -321,7 +361,7 @@ else{
     let fromPhone=false;{const pp=await phonePts(t.started_at,t.ended_at);if(pp.length>Math.max(3,pts.length)){pts=pp.map(x=>[x.lat,x.lng,x.spd??0,Date.parse(x.t)]);fromPhone=true}}
     if(pts.length>1)chart(pts);
     if(!hasMap()){noMap('tripMap');if(pts.length>1){const a=pts[0],b=pts[pts.length-1];$('dLinks').innerHTML=`<a href="https://www.google.com/maps/search/?api=1&query=${a[0]},${a[1]}" target="_blank" rel="noopener">Start in Maps</a> · <a href="https://www.google.com/maps/search/?api=1&query=${b[0]},${b[1]}" target="_blank" rel="noopener">Parked spot in Maps</a>`}return}
-    if(!tmap){tmap=L.map('tripMap',{maxZoom:16});tiles().addTo(tmap)}
+    if(!tmap){tmap=L.map('tripMap',{maxZoom:18});tiles().addTo(tmap)}
     if(tl)tl.remove();
     if(pts.length>1){
       const col=v=>v>100?'#ff3b3b':v>60?'#ffcc4d':'#00a8ff',segs=[];
@@ -347,7 +387,8 @@ else{
     svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
     svg.innerHTML=`<line x1="${P}" x2="${W-P}" y1="${y(100)}" y2="${y(100)}" stroke="#ff3b3b55" stroke-dasharray="4 4"/><text x="${W-P}" y="${y(100)-4}" fill="#8a96a3" font-size="11" text-anchor="end">100</text><polyline points="${line}" fill="none" stroke="#00a8ff" stroke-width="2.5" stroke-linejoin="round"/><text x="${P}" y="${H-6}" fill="#8a96a3" font-size="11">${fmtT(t0)}</text><text x="${W-P}" y="${H-6}" fill="#8a96a3" font-size="11" text-anchor="end">${fmtT(t1)}</text><text x="${P}" y="14" fill="#8a96a3" font-size="11">top ${Math.round(mx)} km/h</text>`;
   }
-  $('back').onclick=()=>{$('detail').hidden=true;$('listView').hidden=false;$('live').hidden=false;$('weekCard').hidden=false;['reportCard','fuelCard','docCard','alertCard','healthCard','gpsCard'].forEach(i=>$(i).hidden=false);cmap&&setTimeout(()=>cmap.invalidateSize(),50)};
+  $('back').onclick=()=>{if(history.state&&history.state.trip)history.back();else $('detail').hidden=true};
+  addEventListener('popstate',()=>{$('detail').hidden=true});
 
   /* ---------- guard mode ---------- */
   const post=(p,body,method='POST')=>fetch(API+p,{method,headers:{apikey:KEY,'x-car-key':carKey,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},body:body?JSON.stringify(body):undefined});
@@ -366,6 +407,17 @@ else{
     else if(b.dataset.copy)sendLink(b.dataset.copy);
     else if(b.dataset.stop){try{await post('share_links?token=eq.'+b.dataset.stop,null,'DELETE');loadShares()}catch(e){}}});
   loadGuard();loadShares();setInterval(loadGuard,60000);
+
+  /* ---------- app tabs ---------- */
+  const TT={home:'My <span>Brezza</span>',trips:'Trips',car:'Car',safety:'Safety'};
+  function showTab(t){if(!TT[t])t='home';document.querySelectorAll('.tab').forEach(x=>x.hidden=x.dataset.tab!==t);document.querySelectorAll('.tabbar button').forEach(b=>{b.classList.toggle('on',b.dataset.t===t);b.setAttribute('aria-current',b.dataset.t===t?'page':'false')});$('tabTitle').innerHTML=TT[t];ls.set('bz_tab',t);scrollTo(0,0);if(t==='home'&&cmap)setTimeout(()=>cmap.invalidateSize(),60);if(t==='trips'&&typeof loadTrips==='function')loadTrips()}
+  document.querySelector('.tabbar').addEventListener('click',e=>{const b=e.target.closest('button');if(b)showTab(b.dataset.t)});
+  $('qShare').onclick=()=>showTab('safety');
+  $('qGuard').onclick=()=>$('gBtn').click();
+  $('qGps').onclick=()=>$('gpsBtn').click();
+  function quickUi(){$('qNav').href=$('navBtn').href;$('qGuardS').textContent=guardOn?'On · tap to turn off':'Off · tap to turn on';$('qGuard').classList.toggle('on',guardOn);$('qGpsS').textContent=gpsOn?(recording()?'Recording now':'On'):'Off · tap to turn on';$('qGps').classList.toggle('on',gpsOn)}
+  setInterval(quickUi,1500);
+  showTab(ls.get('bz_tab')||'home');
   $('refresh').onclick=()=>{live();loadTrips().then(loadMeta)};
   live();loadTrips().then(loadMeta);
   setInterval(()=>{if(document.visibilityState==='visible')live()},lastState==='driving'?10000:20000);

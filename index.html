@@ -548,7 +548,8 @@ async function pushStatus(state,force){
   if(!navigator.onLine)return;
   if(!force&&Date.now()-lastPush<15000)return;
   lastPush=Date.now();
-  const f=state==='parked'?(store.get('park',null)||lastFix):(lastFix||store.get('park',null));
+  const ph=lastPhone&&Date.now()-lastPhone.t<60000?lastPhone:null,fx=lastFix&&(lastFix.acc??999)<=80?lastFix:null;
+  const f=state==='parked'?(store.get('park',null)||ph||lastFix):(ph||fx||lastFix||store.get('park',null));
   const body={car_key:carKey,state,lat:f?.lat??null,lng:f?.lng??null,kmh:Math.round(D.spd),rpm:Math.round(D.rpm),coolant:D.cool,volt:D.volt,fuel:D.fuel==null?null:Math.round(D.fuel),trip_km:cur?+cur.dist.toFixed(2):null,odo_km:odoTotal()!=null?Math.round(odoTotal()):null,fuel_left_l:fuelLeft()!=null?+fuelLeft().toFixed(1):null,fuel_l:cur?+(cur.fuel||0).toFixed(3):null,kmpl:D.eco!=null&&D.spd>5?+D.eco.toFixed(1):null,updated_at:new Date().toISOString()};
   try{const r=await api('car_status?on_conflict=car_key',{method:'POST',body:JSON.stringify(body)});if(r.ok){lastSync=Date.now();store.set('lastSync',lastSync);cloudPill()}}catch(e){}
 }
@@ -623,7 +624,7 @@ const DOCS=[['dIns','insurance','Insurance'],['dPuc','puc','PUC'],['dLic','licen
 const daysLeft=d=>{if(!d)return null;const t=new Date(d+'T00:00:00');const n=new Date();n.setHours(0,0,0,0);return Math.round((t-n)/864e5)};
 function dueSoon(){const dc=store.get('docs',{});return DOCS.map(([,k,l])=>({l,d:daysLeft(dc[k])})).filter(x=>x.d!=null&&x.d<=30).sort((a,b)=>a.d-b.d)}
 /* ---------- shared car data for the phone ---------- */
-let metaT;function pushMeta(){clearTimeout(metaT);metaT=setTimeout(async()=>{if(!navigator.onLine)return;try{await api('car_meta?on_conflict=car_key',{method:'POST',body:JSON.stringify({car_key:carKey,data:{fuelLog:store.get('fuelLog',[]),docs:store.get('docs',{}),tank:cfg.tank,odo:odoTotal(),fuelLeft:fuelLeft(),avgKmpl:+avgKmpl().toFixed(1),serviceDueKm:Math.round(cfg.service-(store.get('odo',0)-store.get('svcBase',0))),health:health(),diagLog:store.get('diagLog',[]).slice(0,10)},updated_at:new Date().toISOString()})})}catch(e){}},1500)}
+let metaT;function pushMeta(){clearTimeout(metaT);metaT=setTimeout(async()=>{if(!navigator.onLine)return;try{await api('car_meta?on_conflict=car_key',{method:'POST',body:JSON.stringify({car_key:carKey,data:{fuelLog:store.get('fuelLog',[]),docs:store.get('docs',{}),tank:cfg.tank,odo:odoTotal(),fuelLeft:fuelLeft(),avgKmpl:+avgKmpl().toFixed(1),serviceDueKm:Math.round(cfg.service-(store.get('odo',0)-store.get('svcBase',0))),maint:(typeof maintState==='function'?maintState().map(x=>({l:x.l,known:x.known,pct:x.pct,txt:maintLine(x)})):[]),health:health(),diagLog:store.get('diagLog',[]).slice(0,10)},updated_at:new Date().toISOString()})})}catch(e){}},1500)}
 
 /* ---------- odometer, service, fuel left ---------- */
 const odoTotal=()=>{const o=store.get('obdOdo',null);if(o)return o+(cur?cur.dist:0);const b=store.get('odoBase',null);return b==null?null:b+store.get('odo',0)+(cur?cur.dist:0)};
@@ -753,8 +754,8 @@ async function startCompass(){
 }
 /* while moving, take the direction of travel from the phone's GPS points */
 async function phoneHeading(){
-  if(!engine||D.spd<8||!navigator.onLine)return;
-  const pp=await phonePts(Date.now()-60000,Date.now());if(pp.length<2)return;
+  if(!engine||!navigator.onLine)return;
+  const pp=await phonePts(Date.now()-60000,Date.now());if(D.spd<8||pp.length<2)return;
   const a=pp[pp.length-2],b=pp[pp.length-1];if(gdist([a.lat,a.lng],[b.lat,b.lng])<8)return;
   const r=Math.PI/180,y=Math.sin((b.lng-a.lng)*r)*Math.cos(b.lat*r),x=Math.cos(a.lat*r)*Math.sin(b.lat*r)-Math.sin(a.lat*r)*Math.cos(b.lat*r)*Math.cos((b.lng-a.lng)*r);
   heading=((Math.atan2(y,x)/r)+360)%360;gpsHeadAt=Date.now();drawTape();
@@ -784,7 +785,8 @@ function showPark(){
   $('parkTxt').appendChild(a);
 }
 function savePark(){
-  const keep=f=>{store.set('park',{lat:f.lat,lng:f.lng,at:Date.now()});showPark();pushStatus('parked',true)};
+  const keep=f=>{store.set('park',{lat:f.lat,lng:f.lng,at:Date.now(),src:f.src||'ipad',acc:f.acc??null});showPark();pushStatus('parked',true)};
+  if(lastPhone&&Date.now()-lastPhone.t<60000){keep({...lastPhone,src:'phone'});return}
   if(lastFix&&Date.now()-lastFix.at<180000){keep(lastFix);return}
   if(!navigator.geolocation){if(lastFix)keep(lastFix);return}
   navigator.geolocation.getCurrentPosition(p=>keep({lat:p.coords.latitude,lng:p.coords.longitude}),()=>{if(lastFix)keep(lastFix);else toast('Could not get a location for the parking spot')},{enableHighAccuracy:true,timeout:15000});
@@ -829,7 +831,10 @@ function endTrip(){
 if(cur){cur.end=(cur.pts[cur.pts.length-1]||[0,0,0,cur.start+cur.drive*1000])[3];const t=cur;cur=null;store.set('curTrip',null);if(t.drive>15||t.dist>0.05){saveTrips([t,...loadTrips()]);store.set('odo',store.get('odo',0)+t.dist);outbox.push(toCloud(t));store.set('outbox',outbox)}}
 
 /* exact points recorded by the phone's GPS for a time window */
-async function phonePts(a,b){if(!navigator.onLine)return[];try{const r=await api(`phone_points?select=t,lat,lng,spd&t=gte.${new Date(a-60000).toISOString()}&t=lte.${new Date(b+60000).toISOString()}&order=t.asc&limit=5000`,{headers:{Prefer:''}});return r.ok?await r.json():[]}catch(e){return[]}}
+let lastPhone=null;
+/* where the car stopped: the phone's last fix at or before engine-off, never the points after (you walking away) */
+function parkFrom(pp,offAt){const c=pp.filter(p=>Date.parse(p.t)<=offAt+5000);if(!c.length)return null;const last=Date.parse(c[c.length-1].t);if(offAt-last>180000)return null;const near=c.filter(p=>Date.parse(p.t)>=last-20000);return near.reduce((a,p)=>(p.acc??99)<(a.acc??99)?p:a,near[near.length-1])}
+async function phonePts(a,b){if(!navigator.onLine)return[];try{const r=await api(`phone_points?select=t,lat,lng,spd,acc&t=gte.${new Date(a-5000).toISOString()}&t=lte.${new Date(b+5000).toISOString()}&order=t.asc&limit=5000`,{headers:{Prefer:''}});const j=r.ok?await r.json():[];const l=j[j.length-1];if(l&&(!lastPhone||Date.parse(l.t)>lastPhone.t))lastPhone={lat:l.lat,lng:l.lng,t:Date.parse(l.t),acc:l.acc};return j}catch(e){return[]}}
 /* snap a GPS trace onto real roads (free OSRM routing); falls back to the raw trace */
 async function snapRoute(pts,id){
   const ck='bz_snap_'+id;try{const c=localStorage.getItem(ck);if(c)return JSON.parse(c)}catch(e){}
@@ -1002,7 +1007,7 @@ function engineOff(){
   const score=cur?tripScore(cur):null,km=cur?cur.dist:0,eco=cur?ecoScore(cur):null;passenger=false;
   savePark();endTrip();render();
   say(`Engine off. ${score!=null&&km>0.3?'Drive score '+score+(eco!=null?', eco score '+eco:'')+'. ':''}Goodbye, ${cfg.name}. Parking spot saved.`);
-  setTimeout(async()=>{const pp=await phonePts(Date.now()-240000,Date.now());const lp=pp[pp.length-1];if(lp){store.set('park',{lat:lp.lat,lng:lp.lng,at:Date.now(),src:'phone'});showPark();pushStatus('parked',true)}},45000);
+  const offAt=Date.now();setTimeout(async()=>{const lp=parkFrom(await phonePts(offAt-600000,offAt+5000),offAt);if(lp){store.set('park',{lat:lp.lat,lng:lp.lng,at:offAt,src:'phone',acc:lp.acc});showPark();pushStatus('parked',true)}},25000);
   setTimeout(()=>{const p=store.get('park',null);notify('Brezza parked',`${km.toFixed(1)} km drive${score!=null?', score '+score:''}. Tap to see where it is parked.`,p?`https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}`:null)},4000);
   pushMeta();
 }
