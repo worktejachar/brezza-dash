@@ -71,162 +71,220 @@ button:active{background:#00b4ff22}
   </div>
 </section>
 
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <linearGradient id="sg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#0070ff"/><stop offset="1" stop-color="#00f0ff"/></linearGradient>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+    <symbol id="i-engine" viewBox="0 0 24 24"><path d="M4 10v5h2l2 3h8v-3h2v2h2v-7h-2v2h-2V9h-3V7h2V5H9v2h2v2H8l-2 1H4zm-2 1v3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+    <symbol id="i-route" viewBox="0 0 24 24"><circle cx="6" cy="18" r="2.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M18 3a3 3 0 0 0-3 3c0 2.2 3 5 3 5s3-2.8 3-5a3 3 0 0 0-3-3zM8 16c3-1 2-5 6-5 2 0 3-1 4-2" fill="none" stroke="currentColor" stroke-width="1.7"/></symbol>
+    <symbol id="i-fuel" viewBox="0 0 24 24"><path d="M4 21V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v16M3 21h13M4 10h11M15 8l3 2v8a1.5 1.5 0 0 0 3 0V9l-3-3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+    <symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.5 6.5a4 4 0 0 0 5.2 5.2L11 20.4a2.1 2.1 0 0 1-3-3l8.7-8.7a4 4 0 0 1-2.2-2.2zM15 3l3 3-1.5 1.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+    <symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V12M10 20V7M16 20v-5M22 20H2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M11 18h2" stroke="currentColor" stroke-width="1.7"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+    <symbol id="i-temp" viewBox="0 0 24 24"><path d="M10 14V5a2 2 0 0 1 4 0v9a4 4 0 1 1-4 0zM16 7h3M16 10h3M3 20c2 1 3-1 5 0s3 1 5 0 3-1 5 0 3 1 3 0" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+    <symbol id="i-batt" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="12" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M6 7V5h3v2M15 7V5h3v2M6.5 13h3M8 11.5v3M14.5 13h3" stroke="currentColor" stroke-width="1.7"/></symbol>
+    <symbol id="i-gauge" viewBox="0 0 24 24"><path d="M4 17a8 8 0 1 1 16 0M12 17l4-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-odo" viewBox="0 0 24 24"><path d="M3 17a9 9 0 0 1 18 0zM7 14h2M15 14h2M11 9h2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+    <symbol id="i-road" viewBox="0 0 24 24"><path d="M9 3L4 21M15 3l5 18M12 5v2M12 10v3M12 16v3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M3 12h4l2-4 3 8 2-4h7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  </defs>
+</svg>
+
 <style>
-header{display:flex;align-items:center;gap:12px;padding:12px 24px 0}
-#hello{flex:1;font-size:17px;color:var(--dim)}
-#hello span{color:#fff;font-weight:600}
-.pill{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;letter-spacing:.05em;color:#9fe9ff;padding:5px 12px;border:1px solid #00e5ff33;background:#00e5ff0a}
-.dot{width:8px;height:8px;border-radius:50%;background:#3a4654}
+:root{--bg:#000;--panel:#040c18;--line:#0d2236;--ink:#eaf6ff;--dim:#7f93a8;--acc:#1aa3ff;--acc2:#5cc8ff;--red:#ff3b4e;--ok:#3dff8f;--warn:#ffcc4d}
+body{background:radial-gradient(90% 70% at 60% 25%,#03214a 0%,#010a18 45%,#000 80%);font-family:Rajdhani,Inter,sans-serif;flex-direction:row!important}
+.num{font-family:Rajdhani,"Inter Tight",sans-serif!important;font-weight:600!important}
+svg.ic{width:24px;height:24px;flex:none}
+button{font-family:inherit}
+/* sidebar */
+.side{width:220px;flex:none;display:flex;flex-direction:column;border-right:1px solid #0e2a48;background:linear-gradient(180deg,#020b18,#01060f);padding:18px 14px 14px}
+.brand{font:700 italic 28px/1 Rajdhani,sans-serif;letter-spacing:.06em;color:#fff;margin:0 6px}
+.brand b{color:var(--acc)}
+.tag{font-size:13px;color:#b9cbe0;margin:4px 6px 4px}
+
+.nav{display:flex;flex-direction:column;gap:4px}
+.nav button{display:flex;align-items:center;gap:12px;width:100%;min-height:46px;padding:0 14px;border:1px solid transparent;border-radius:10px;background:none;color:#cfe3f7;font-size:17px;font-weight:500;text-align:left;cursor:pointer;clip-path:none}
+.nav button:hover{background:#0a1d33}
+.nav button.act{background:linear-gradient(90deg,#0b4f9c,#0a2f5f);border-color:#1aa3ff;color:#fff;box-shadow:0 0 18px #1aa3ff66,inset 0 0 12px #1aa3ff33}
+.sstat{margin-top:auto;border-top:1px solid #0e2a48;padding-top:10px;display:flex;flex-direction:column;gap:6px}
+.sstat div{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;color:var(--dim);padding:2px 6px}
+.sstat b{font:600 15px Rajdhani,sans-serif;color:#eaf6ff}
+.sstat b.warn{color:var(--warn)}.sstat b.bad{color:var(--red)}
+#healthCell{cursor:pointer;border-radius:8px}#healthCell:hover{background:#0a1d33}
+.ver{text-align:center;font-size:12px;color:var(--dim);margin-top:10px;letter-spacing:.2em}
+/* main */
+.mainc{flex:1;min-width:0;display:flex;flex-direction:column;padding:0 22px 14px}
+.topbar{display:flex;align-items:center;gap:18px;height:58px;border-bottom:1px solid #0e2a48;justify-content:flex-end}
+#hello{font:500 21px/1 Rajdhani,sans-serif;color:#cfe3f7;white-space:nowrap}
+#hello span{color:#fff;font-weight:700;text-shadow:0 0 14px #1aa3ffaa}
+.dt{flex:1;display:flex;justify-content:center;align-items:center;gap:16px;font-size:18px;color:#d7e8f8}
+.dt i{width:1px;height:22px;background:#2a4562}
+#clock{font:600 26px/1 Rajdhani,sans-serif;color:#fff}
+.pill{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:500;color:#cfe3f7;background:none;border:0;padding:0}
+.dot{width:9px;height:9px;border-radius:50%;background:#3a4654}
 .on .dot{background:var(--ok);box-shadow:0 0 10px var(--ok)}
-#clock{font:300 26px/1 "Inter Tight",sans-serif;margin-left:6px}
-#toast{position:fixed;top:64px;left:50%;transform:translate(-50%,-20px);opacity:0;z-index:30;background:var(--acc);color:#001428;font-weight:600;padding:12px 24px;border-radius:999px;transition:.3s;max-width:90vw;text-align:center;box-shadow:0 0 30px #00b4ff99}
+.gearBtn{background:none;border:0;color:#cfe3f7;min-height:44px;padding:0 4px;cursor:pointer;clip-path:none}
+#toast{position:fixed;top:66px;left:calc(50% + 110px);transform:translate(-50%,-20px);opacity:0;z-index:30;background:var(--acc);color:#001428;font-weight:700;padding:12px 24px;border-radius:999px;transition:.3s;max-width:80vw;text-align:center;box-shadow:0 0 30px #1aa3ff99}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 body.night{filter:brightness(.92)}
-</style>
-<header>
-  <div id="hello">Good evening, <span id="hname">Teja Char</span></div>
-  <div class="pill" id="status"><i class="dot"></i><span id="stxt">Not connected</span></div>
-  <div class="pill" id="cloud"><i class="dot"></i><span id="ctxt">Phone sync ready</span></div>
-  <div id="clock" class="num">--:--</div>
-</header>
-<div id="toast"></div>
-<style>
-.band{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin:10px 24px 0}
-.band div{position:relative;padding:7px 12px;border:1px solid #00e5ff26;background:linear-gradient(180deg,#00e5ff10,#00e5ff03);clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)}
-.band span{display:block;font-size:12px;color:var(--dim);letter-spacing:.08em}
-.band b{display:block;font:600 19px/1.15 Rajdhani,sans-serif;color:#eaffff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.band b.warn{color:var(--warn)}.band b.bad{color:var(--red)}
-@media(max-width:900px){.band{grid-template-columns:repeat(4,minmax(0,1fr))}}
-</style>
-<section class="band">
-  <div id="healthCell" style="cursor:pointer" role="button" tabindex="0" aria-label="Vehicle health details"><span>HEALTH ›</span><b id="bHealth">measuring</b></div>
-  <div><span>ODOMETER</span><b id="bOdo">set in Settings</b></div>
-  <div><span>SERVICE</span><b id="bSvc">--</b></div>
-  <div><span>RANGE</span><b id="bRange">--</b></div>
-  <div><span>AVG MILEAGE</span><b id="bAvg">--</b></div>
-  <div><span>DOCUMENTS</span><b id="bDoc">all clear</b></div>
-  <div><span>DRIVE SCORE</span><b id="bScore">--</b></div>
-</section>
-
-<style>
-main{flex:1;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.35fr) minmax(0,.9fr);gap:12px;padding:4px 24px;align-items:center}
-.gauge{position:relative;width:100%;margin:auto}
-.gauge svg{width:100%;display:block;overflow:visible}
-.gauge .lbl{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
-.rpmG{max-width:300px}
-.rpmG .v{font:300 clamp(40px,4.6vw,58px)/1 "Inter Tight",sans-serif}
-.cap{font-size:13px;color:var(--dim)}
-#shift{margin-top:8px;font-size:14px;font-weight:700;letter-spacing:.2em;color:var(--acc);opacity:0;transition:.15s;text-shadow:0 0 12px var(--acc)}
+/* dial row */
+.dials{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.4fr) minmax(0,1fr);align-items:center;gap:10px;flex:1;min-height:0;padding-top:6px}
+.dials::after{content:"";position:absolute;left:4%;right:4%;bottom:6%;height:40px;background:radial-gradient(50% 100% at 50% 0%,#1aa3ffaa,transparent 70%);filter:blur(6px);pointer-events:none}
+.horizon{position:absolute;left:8%;right:8%;bottom:9%;height:2px;background:linear-gradient(90deg,transparent,#3fb6ff,#c9ecff,#3fb6ff,transparent);box-shadow:0 0 18px #1aa3ff;pointer-events:none}
+.ring{position:relative;width:100%;max-width:min(210px,26vh);margin:auto;aspect-ratio:1}
+.ring svg{width:100%;height:100%;display:block;overflow:visible}
+.ring .lbl{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.ring .t{font-size:15px;color:#cfe3f7;letter-spacing:.06em}
+.ring .v{font:700 clamp(34px,4.4vw,52px)/1 Rajdhani,sans-serif;color:#fff}
+.ring .u{font-size:14px;color:#9fb6cc}
+#shift{font-size:12px;font-weight:700;letter-spacing:.2em;color:var(--acc);opacity:0;text-shadow:0 0 10px var(--acc)}
 #shift.on{opacity:1}
-.spdG{max-width:min(470px,54vh)}
-.rpmG{max-width:min(290px,33vh)!important}
-.leftcol,.centercol{display:flex;flex-direction:column;align-items:center;gap:10px;min-width:0}
-.trace{width:100%;max-width:300px;border-top:1px solid #00e5ff22;padding-top:6px}
-.trace .cap,.tape b{font-size:11px;letter-spacing:.12em}
-#trace{width:100%;height:64px;display:block}
-.tape{position:relative;width:min(360px,90%);height:30px;overflow:hidden;border-top:1px solid #00e5ff33;border-bottom:1px solid #00e5ff33;mask-image:linear-gradient(90deg,transparent,#000 20%,#000 80%,transparent)}
-#tapeIn{position:absolute;top:0;left:0;height:100%;white-space:nowrap;transition:transform .6s}
-#tapeIn span{display:inline-block;width:30px;text-align:center;font:600 12px/30px Rajdhani,sans-serif;color:#6f8aa3}
-#tapeIn span.c{color:#eaffff}
-.tape i{position:absolute;left:50%;top:0;width:2px;height:100%;background:var(--acc);box-shadow:0 0 8px var(--acc);transform:translateX(-1px)}
-.tape b{position:absolute;right:4px;top:8px;color:var(--acc)}
-.sweep{animation-duration:6s}
-#spd{font-size:clamp(100px,13.5vw,180px);line-height:.9;letter-spacing:-.02em;color:#eaffff;text-shadow:0 0 18px #00e5ffaa,0 0 50px #00e5ff55}
-.spdG svg{filter:drop-shadow(0 0 10px #00b4ff66)}
-.rpmG svg{filter:drop-shadow(0 0 8px #00b4ff55)}
-.spdG .unit{font-size:16px;color:var(--dim);margin-top:6px}
-#spdSrc{font-size:12px;color:var(--warn)}
-#limitTxt{font-size:12px;color:var(--dim);margin-top:10px}
-#spdBar{display:none}
-.metrics{display:flex;flex-direction:column}
-.tile{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:11px 2px;border-bottom:1px solid #0d1d30}
-.tile:last-child{border-bottom:0}
-.tile .cap{order:-1;font-size:14px}
-.tile .v{font:300 30px/1 "Inter Tight",sans-serif;font-variant-numeric:tabular-nums}
-.tile .v small{font-size:14px;color:var(--dim);margin-left:4px}
-.metrics{padding:14px 18px;background:linear-gradient(90deg,#00e5ff08,transparent)}
-.tile{display:grid;grid-template-columns:1fr auto;row-gap:6px;border-bottom:1px solid #00e5ff18}
-.tile .mb{grid-column:1/-1;height:4px;background:repeating-linear-gradient(90deg,#0d2236 0 6px,transparent 6px 8px)}
-.tile .mb b{display:block;height:100%;width:0;background:repeating-linear-gradient(90deg,#00e5ff 0 6px,transparent 6px 8px);filter:drop-shadow(0 0 4px #00e5ff);transition:width .5s}
-.tile.hot .mb b{background:repeating-linear-gradient(90deg,#ff3b4e 0 6px,transparent 6px 8px)}
-.tile .cap{font-size:15px;letter-spacing:.04em}
-.tile.hot .v{color:var(--red);text-shadow:0 0 14px #ff3b4e88}
-@media(max-width:900px){main{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.spdG{grid-column:1/-1;order:-1;max-width:380px}}
-@media(max-width:560px){main{grid-template-columns:minmax(0,1fr)}header{flex-wrap:wrap}}
-@media(max-height:760px) and (min-width:901px){.tile{padding:6px 2px}.trace{display:none}}
+.speedo{position:relative;width:100%;max-width:min(620px,74vh);margin:auto}
+.speedo svg{width:100%;display:block;overflow:visible;filter:drop-shadow(0 0 12px #1aa3ff77)}
+.speedo .lbl{position:absolute;left:0;right:0;top:44%;text-align:center}
+#spd{font:700 clamp(84px,11vw,150px)/.9 Rajdhani,sans-serif;color:#fff;text-shadow:0 0 20px #1aa3ffaa}
+.speedo .unit{font:600 26px Rajdhani,sans-serif;color:var(--acc);letter-spacing:.04em}
+#spdSrc{font-size:13px;color:var(--warn)}
+#limitTxt{font-size:12px;color:var(--dim)}
+#spdBar,#trace,.tapeHide{display:none}
+#cDir{font:700 clamp(30px,3.6vw,44px)/1 Rajdhani,sans-serif;color:#fff}
+#hdg{font:700 clamp(22px,2.6vw,32px)/1 Rajdhani,sans-serif;color:#fff}
+/* current drive line */
+.drive{display:flex;justify-content:center;align-items:baseline;gap:22px;font-size:14px;color:var(--dim);margin:2px 0 10px}
+.drive b{font:600 18px Rajdhani,sans-serif;color:#eaf6ff;margin-right:4px}
+#driveH{font-size:13px;color:var(--acc);font-weight:700;letter-spacing:.08em;margin:0}
+#parkTxt{max-width:280px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#parkTxt a{color:var(--acc2)}
+/* reading cards */
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.tile,.wide{border:1px solid #1b4a78;border-radius:14px;background:linear-gradient(180deg,#071a31cc,#030c19cc);box-shadow:inset 0 0 24px #1aa3ff14,0 0 14px #1aa3ff14}
+.tile{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:14px;align-items:center;padding:12px 18px 14px}
+.tile svg.ic{grid-row:1/3;width:40px;height:40px;color:#cfe3f7}
+.tile .cap{font-size:15px;color:#cfe3f7;order:0}
+.tile .v{font:600 30px/1.1 Rajdhani,sans-serif;color:#fff}
+.tile .v small{font-size:16px;color:#9fb6cc;margin-left:4px}
+.tile .mb{grid-column:1/-1;height:7px;border-radius:9px;background:#13283f;margin-top:10px;overflow:hidden}
+.tile .mb b{display:block;height:100%;width:0;border-radius:9px;background:linear-gradient(90deg,#0a8cff,#34d6ff);box-shadow:0 0 10px #1aa3ff;transition:width .5s}
+.tile.hot .v{color:var(--red)}.tile.hot .mb b{background:var(--red);box-shadow:0 0 10px var(--red)}
+.wide{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:14px;padding:12px 6px}
+.wide>div{display:flex;align-items:center;gap:14px;padding:0 18px;border-right:1px solid #1b4a78}
+.wide>div:last-child{border-right:0}
+.wide svg.ic{width:38px;height:38px;color:#cfe3f7}
+.wide span{display:block;font-size:15px;color:#cfe3f7}
+.wide b{display:block;font:600 28px/1.1 Rajdhani,sans-serif;color:#fff;white-space:nowrap}
+.wide b.warn{color:var(--warn)}.wide b.bad{color:var(--red)}
+#fuelSlot{gap:14px}
+#fuelSlot .tile{border:0;background:none;box-shadow:none;padding:0;display:block;flex:1;min-width:0}
+#fuelSlot .tile .cap{font-size:15px;color:#cfe3f7}
+#fuelSlot .tile .v,#fuelSlot .tile .v span{display:inline;font:600 28px/1.1 Rajdhani,sans-serif;color:#fff}
+#fuelSlot .tile .v small{display:inline;font-size:16px;color:#9fb6cc}
+.wide .mb b{font-size:0}
+#fuelSlot .tile .mb{display:block;width:100%;max-width:150px}
+#fuelSlot .tile svg.ic{display:none}
+#fuelSlot .tile .mb{height:12px;margin-top:6px;background:repeating-linear-gradient(90deg,#13283f 0 22px,transparent 22px 26px);border-radius:0}
+#fuelSlot .tile .mb b{border-radius:0;background:repeating-linear-gradient(90deg,#34d6ff 0 22px,transparent 22px 26px)}
+/* bottom buttons */
+.quick{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin-top:14px}
+.quick button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:86px;border:1px solid #1b4a78;border-radius:14px;background:linear-gradient(180deg,#071a31,#030c19);color:#eaf6ff;font-size:18px;white-space:nowrap;font-weight:500;cursor:pointer;clip-path:none}
+.quick button svg{width:36px;height:36px}
+.quick button:first-child{border-color:#1aa3ff;box-shadow:0 0 22px #1aa3ff66,inset 0 0 16px #1aa3ff33;background:linear-gradient(180deg,#0a3a72,#061b38)}
+.quick button:active{transform:scale(.98)}
+@media(max-height:780px){.quick button{min-height:66px;font-size:16px;flex-direction:row}.quick button svg{width:26px;height:26px}.tile{padding:8px 14px 10px}.tile .v{font-size:26px}.wide b{font-size:24px}.wide{padding:8px 4px}}
+@media(max-width:1100px){.side{width:72px;padding:14px 8px}.brand,.tag,.greet,.sstat,.ver{display:none}.nav button span{display:none}.nav button{justify-content:center;padding:0}#toast{left:50%}}
+@media(max-width:760px){#hello{font-size:17px}.dt{display:none}body{flex-direction:column!important}.side{display:none}.dials{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.speedo{grid-column:1/-1;order:-1}.cards,.wide{grid-template-columns:repeat(2,minmax(0,1fr))}.wide>div{border:0;padding:8px 12px}.quick{grid-template-columns:repeat(3,minmax(0,1fr))}.dt{justify-content:flex-start}}
 </style>
-<main>
-  <div class="leftcol">
-  <div class="gauge rpmG">
-    <svg viewBox="0 0 220 220" aria-label="RPM gauge">
-      <defs><filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
-      <mask id="segR"><circle cx="110" cy="110" r="92" fill="none" stroke="#fff" stroke-width="14" stroke-dasharray="4 2.5"/></mask>
-      <g class="spin rev"><circle cx="110" cy="110" r="106" fill="none" stroke="#00e5ff66" stroke-width="1.5" stroke-dasharray="30 12 4 12"/></g>
-      <g mask="url(#segR)"><circle cx="110" cy="110" r="92" fill="none" stroke="#0d2236" stroke-width="12" stroke-dasharray="433.5 578" transform="rotate(135 110 110)"/>
-      <circle cx="110" cy="110" r="92" fill="none" stroke="#ff3b4e66" stroke-width="3" stroke-dasharray="62 578" stroke-dashoffset="-371.6" transform="rotate(135 110 110)"/>
-      <circle id="rpmArc" cx="110" cy="110" r="92" fill="none" stroke="#00e5ff" stroke-width="12" stroke-dasharray="0 578" transform="rotate(135 110 110)" style="transition:stroke-dasharray .25s"/></g>
-      <g id="ticks" fill="#7d8ea1" font-size="11" font-family="Inter" text-anchor="middle"></g>
-    </svg>
-    <div class="lbl"><div class="v num" id="rpm">0</div><div class="cap">RPM</div><div id="shift">SHIFT UP</div></div>
-  </div>
-  <div class="trace"><div class="cap">SPEED · LAST 2 MIN</div><svg id="trace" aria-label="Speed over the last two minutes"></svg></div>
-  </div>
-  <div class="centercol">
-  <div class="gauge spdG">
-    <svg viewBox="0 0 300 300" aria-label="Speed gauge">
-      <defs><linearGradient id="sg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#0070ff"/><stop offset="1" stop-color="#00f0ff"/></linearGradient></defs>
-      <mask id="segS"><circle cx="150" cy="150" r="120" fill="none" stroke="#fff" stroke-width="16" stroke-dasharray="6.4 3"/></mask>
-      <circle cx="150" cy="150" r="146" fill="none" stroke="#00e5ff30" stroke-width="1"/>
-      <g class="spin"><circle cx="150" cy="150" r="140" fill="none" stroke="#00e5ff" stroke-width="2" stroke-dasharray="60 30 8 30" opacity=".55"/></g>
-      <g class="spin rev"><circle cx="150" cy="150" r="80" fill="none" stroke="#00e5ff55" stroke-width="1.5" stroke-dasharray="2 5"/></g>
-      <circle cx="150" cy="150" r="72" fill="none" stroke="#00e5ff22" stroke-width="1"/>
-      <g mask="url(#segS)"><circle cx="150" cy="150" r="120" fill="none" stroke="#0d2236" stroke-width="14" stroke-dasharray="565.5 754" transform="rotate(135 150 150)"/>
-      <circle id="spdArc" cx="150" cy="150" r="120" fill="none" stroke="url(#sg)" stroke-width="14" stroke-dasharray="0 754" transform="rotate(135 150 150)" style="transition:stroke-dasharray .35s,stroke .3s"/></g>
-      <circle cx="150" cy="150" r="120" fill="none" stroke="#00e5ff" stroke-width="2" stroke-dasharray="0 754" id="spdGlow" transform="rotate(135 150 150)" filter="url(#glow)" opacity=".0"/>
-      <defs><linearGradient id="sw" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#00e5ff" stop-opacity="0"/><stop offset="1" stop-color="#00e5ff" stop-opacity=".22"/></linearGradient></defs>
-      <g class="spin sweep"><path d="M150 150 L150 30 A120 120 0 0 1 210 46 Z" fill="url(#sw)"/></g>
-      <g id="sticks" fill="#7d8ea1" font-size="11" font-family="Inter" text-anchor="middle"></g>
-    </svg>
-    <div class="lbl"><div id="spd" class="num">0</div><div class="unit">km/h <span id="spdSrc"></span></div><div id="limitTxt">Alert at 100 km/h</div><i id="spdBar"></i></div>
-  </div>
-  <div class="tape" aria-label="Compass"><div id="tapeIn"></div><i></i><b id="hdg">---°</b></div>
-  </div>
-  <div class="metrics hud" id="tiles"></div>
-</main>
 
-<style>
-.strip{display:flex;align-items:center;gap:16px;padding:10px 16px;margin:0 32px 18px;flex-wrap:nowrap;background:linear-gradient(90deg,#00e5ff0c,#00e5ff03);border:1px solid #00e5ff22}
-.trip{display:flex;gap:22px;align-items:baseline}
-.trip .v{font:300 22px/1 "Inter Tight",sans-serif}
-.trip .cap{font-size:12px}
-#driveH{font-size:12px;color:var(--acc);margin:0;font-weight:600;align-self:center}
-#parkTxt{flex:1;font-size:13px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-#parkTxt a{color:var(--acc)}
-.acts{display:flex;gap:6px;flex-wrap:nowrap;flex:none}
-.acts button{min-height:42px;padding:0 12px;font-size:14px}
-.trip{gap:16px}
-@media(max-width:1000px){.strip{flex-wrap:wrap}#parkTxt{display:none}}
-</style>
-<section class="strip hud">
-  <h3 id="driveH">Current drive</h3>
-  <div class="trip">
-    <div><div class="v num" id="tTime">0:00</div><div class="cap">time</div></div>
-    <div><div class="v num" id="tDist">0.0</div><div class="cap">km</div></div>
-    <div><div class="v num" id="tAvg">0</div><div class="cap">avg km/h</div></div>
-    <div><div class="v num" id="tMax">0</div><div class="cap">top km/h</div></div>
-    <div><div class="v num" id="tScore">--</div><div class="cap">score</div></div>
+<aside class="side">
+  <div class="brand">BREZZA</div>
+  <div class="tag">Vehicle Intelligence System</div>
+  <div style="height:14px"></div>
+  <nav class="nav" aria-label="Main">
+    <button class="act" type="button"><svg class="ic"><use href="#i-home"/></svg><span>Dashboard</span></button>
+    <button id="codesBtn" type="button"><svg class="ic"><use href="#i-engine"/></svg><span>Diagnostics</span></button>
+    <button id="histBtn" type="button"><svg class="ic"><use href="#i-route"/></svg><span>Trips</span></button>
+    <button id="careBtn" type="button"><svg class="ic"><use href="#i-fuel"/></svg><span>Fuel &amp; Care</span></button>
+    <button id="perfBtn" type="button"><svg class="ic"><use href="#i-chart"/></svg><span>Performance</span></button>
+    <button id="pairBtn" type="button"><svg class="ic"><use href="#i-phone"/></svg><span>Phone</span></button>
+    <button id="setBtn" type="button"><svg class="ic"><use href="#i-gear"/></svg><span>Settings</span></button>
+  </nav>
+  <div class="sstat">
+    <div id="healthCell" role="button" tabindex="0" aria-label="Vehicle health details">Health › <b id="bHealth">measuring</b></div>
+    <div>Service in <b id="bSvc">--</b></div>
+    <div>Documents <b id="bDoc">all clear</b></div>
+    <div>Drive score <b id="bScore">--</b></div>
   </div>
-  <div id="carInfo" hidden></div>
-  <div id="parkTxt">Parking spot saves when you switch the engine off.</div>
-  <div class="acts">
-    <button id="histBtn">Trips</button>
-    <button id="careBtn">Car</button>
-    <button id="codesBtn">Diagnostics</button>
-    <button id="perfBtn">Perf</button>
-    <button id="pairBtn">Phone</button>
-    <button id="setBtn">Settings</button>
+</aside>
+
+<div class="mainc">
+  <header class="topbar">
+    <div id="hello">Good evening, <span id="hname">Teja Char</span></div>
+    <div class="dt"><svg class="ic"><use href="#i-doc"/></svg><span id="dateTxt"></span><i></i><span id="clock" class="num">--:--</span></div>
+    <div class="pill" id="status"><i class="dot"></i><span id="stxt">Not connected</span></div>
+    <div class="pill" id="cloud"><i class="dot"></i><span id="ctxt">Phone sync ready</span></div>
+    <button class="gearBtn" type="button" data-go="setBtn" aria-label="Settings"><svg class="ic"><use href="#i-gear"/></svg></button>
+  </header>
+  <div id="toast"></div>
+
+  <section class="dials">
+    <div class="horizon"></div>
+    <div class="ring">
+      <svg viewBox="0 0 220 220" aria-label="RPM gauge">
+        <circle cx="110" cy="110" r="96" fill="#03101f" stroke="#12385e" stroke-width="2"/>
+        <circle cx="110" cy="110" r="92" fill="none" stroke="#0d2236" stroke-width="9" stroke-linecap="round" stroke-dasharray="433.5 578" transform="rotate(135 110 110)"/>
+        <circle cx="110" cy="110" r="92" fill="none" stroke="#ff3b4e66" stroke-width="3" stroke-dasharray="62 578" stroke-dashoffset="-371.6" transform="rotate(135 110 110)"/>
+        <circle id="rpmArc" cx="110" cy="110" r="92" fill="none" stroke="#1aa3ff" stroke-width="9" stroke-linecap="round" stroke-dasharray="0 578" transform="rotate(135 110 110)" filter="url(#glow)" style="transition:stroke-dasharray .25s"/>
+        <g id="ticks" fill="#6f86a0" font-size="10" font-family="Rajdhani" text-anchor="middle"></g>
+      </svg>
+      <div class="lbl"><div class="t">RPM</div><div class="v num" id="rpm">0</div><div class="u">x1000 scale</div><div id="shift">SHIFT UP</div></div>
+    </div>
+    <div class="speedo">
+      <svg viewBox="0 0 500 330" aria-label="Speedometer">
+        <circle cx="250" cy="250" r="214" fill="none" stroke="#1aa3ff22" stroke-width="1"/>
+        <circle cx="250" cy="250" r="200" fill="none" stroke="#0d2236" stroke-width="16" stroke-dasharray="768 1257" transform="rotate(160 250 250)"/>
+        <circle id="spdArc" cx="250" cy="250" r="200" fill="none" stroke="url(#sg)" stroke-width="16" stroke-linecap="round" stroke-dasharray="0 1257" transform="rotate(160 250 250)" filter="url(#glow)" style="transition:stroke-dasharray .35s,stroke .3s"/>
+        <g id="minor"></g>
+        <circle cx="250" cy="250" r="128" fill="none" stroke="#1aa3ff33" stroke-width="1.2"/>
+        <g id="sticks" fill="#e3f1ff" font-size="22" font-weight="600" font-family="Rajdhani" text-anchor="middle"></g>
+      </svg>
+      <div class="lbl"><div id="spd" class="num">0</div><div class="unit">km/h <span id="spdSrc"></span></div><div id="limitTxt">Alert at 100 km/h</div><i id="spdBar"></i></div>
+    </div>
+    <div class="ring">
+      <svg viewBox="0 0 220 220" aria-label="Compass">
+        <circle cx="110" cy="110" r="96" fill="#03101f" stroke="#1aa3ff" stroke-width="2" filter="url(#glow)" opacity=".9"/>
+        <g stroke="#6f86a0" stroke-width="2"><line x1="110" y1="22" x2="110" y2="32"/><line x1="198" y1="110" x2="188" y2="110"/><line x1="110" y1="198" x2="110" y2="188"/><line x1="22" y1="110" x2="32" y2="110"/><line x1="172" y1="48" x2="166" y2="54"/><line x1="48" y1="48" x2="54" y2="54"/><line x1="172" y1="172" x2="166" y2="166"/><line x1="48" y1="172" x2="54" y2="166"/></g>
+        <g id="needle" style="transform-origin:110px 110px;transition:transform .6s"><path d="M110 34 L121 62 L110 56 L99 62 Z" fill="#1aa3ff" filter="url(#glow)"/></g>
+      </svg>
+      <div class="lbl"><div id="cDir">--</div><div id="hdg">---°</div></div>
+      <div class="tapeHide"><div id="tapeIn"></div></div>
+    </div>
+  </section>
+
+  <div class="drive">
+    <h3 id="driveH">CURRENT DRIVE</h3>
+    <span><b id="tTime">0:00</b>time</span><span><b id="tDist">0.0</b>km</span><span><b id="tAvg">0</b>avg km/h</span><span><b id="tMax">0</b>top km/h</span><span><b id="tScore">--</b>score</span>
+    <span id="parkTxt">Parking spot saves when you switch the engine off.</span>
   </div>
-</section>
+  <div id="carInfo" hidden></div><svg id="trace"></svg>
+
+  <section class="cards" id="tiles"></section>
+  <section class="wide">
+    <div><svg class="ic"><use href="#i-odo"/></svg><div><span>Odometer</span><b id="bOdo">set in Settings</b></div></div>
+    <div id="fuelSlot"></div>
+    <div><svg class="ic"><use href="#i-road"/></svg><div><span>Range (est.)</span><b id="bRange">set in Care</b></div></div>
+    <div><svg class="ic"><use href="#i-gauge"/></svg><div><span>Avg. mileage</span><b id="bAvg">--</b></div></div>
+  </section>
+
+  <section class="quick">
+    <button type="button" data-go="codesBtn"><svg class="ic"><use href="#i-engine"/></svg>Live Diagnostics</button>
+    <button type="button" data-go="histBtn"><svg class="ic"><use href="#i-route"/></svg>Trip History</button>
+    <button type="button" data-go="careBtn"><svg class="ic"><use href="#i-fuel"/></svg>Fuel Log</button>
+    <button type="button" data-go="healthCell"><svg class="ic"><use href="#i-heart"/></svg>Health</button>
+    <button type="button" data-go="careBtn"><svg class="ic"><use href="#i-doc"/></svg>Documents</button>
+  </section>
+</div>
 
 <style>
 .sheet{position:fixed;inset:0;z-index:18;background:#000a;display:none;place-items:center;padding:18px}
@@ -510,9 +568,12 @@ function carInfo(){
 }
 
 /* ---------- gauges ---------- */
-const TILES=[['cool','Coolant','°C'],['volt','Battery','V'],['eco','Mileage now','km/L'],['used','Fuel this drive','L'],['load','Engine load','%'],['fuel','Fuel level','%']];
-$('tiles').innerHTML=TILES.map(([k,l,u])=>`<div class="tile" id="t_${k}"><div class="v num"><span id="v_${k}">--</span><small id="u_${k}">${u}</small></div><div class="cap">${l}</div><i class="mb"><b id="b_${k}"></b></i></div>`).join('');
-$('sticks').innerHTML=[0,20,40,60,80,100,120,140,160].map((n,i)=>{const a=(135+i/8*270)*Math.PI/180;return `<text x="${(150+98*Math.cos(a)).toFixed(1)}" y="${(154+98*Math.sin(a)).toFixed(1)}">${n}</text>`}).join('');
+const TILES=[['cool','Coolant','°C'],['volt','Battery','V'],['load','Engine load','%'],['eco','Mileage now','km/L'],['fuel','Fuel','%']];
+const TICON={cool:'i-temp',volt:'i-batt',load:'i-engine',eco:'i-gauge',fuel:'i-fuel'};
+{const card=([k,l,u])=>`<div class="tile" id="t_${k}"><svg class="ic"><use href="#${TICON[k]}"/></svg><div class="cap">${l}</div><div class="v num"><span id="v_${k}">--</span><small id="u_${k}">${u}</small></div><i class="mb"><b id="b_${k}"></b></i></div>`;
+$('tiles').innerHTML=TILES.filter(t=>t[0]!=='fuel').map(card).join('');$('fuelSlot').innerHTML=`<svg class="ic" style="width:38px;height:38px;color:#cfe3f7;display:block"><use href="#i-fuel"/></svg>`+card(TILES.find(t=>t[0]==='fuel'))}
+$('sticks').innerHTML=Array.from({length:11},(_,i)=>{const a=(160+i/10*220)*Math.PI/180;return `<text x="${(250+163*Math.cos(a)).toFixed(1)}" y="${(258+163*Math.sin(a)).toFixed(1)}">${i*20}</text>`}).join('');
+$('minor').innerHTML=Array.from({length:41},(_,i)=>{const a=(160+i/40*220)*Math.PI/180,r1=i%2?184:178,c=Math.cos(a),n=Math.sin(a);return `<line x1="${(250+r1*c).toFixed(1)}" y1="${(250+r1*n).toFixed(1)}" x2="${(250+190*c).toFixed(1)}" y2="${(250+190*n).toFixed(1)}" stroke="${i%2?'#3a6ea8':'#9fd4ff'}" stroke-width="${i%2?1.5:2.5}"/>`}).join('');
 $('ticks').innerHTML=[0,1,2,3,4,5,6,7].map(n=>{const a=(135+n/7*270)*Math.PI/180;return `<text x="${(110+70*Math.cos(a)).toFixed(1)}" y="${(114+70*Math.sin(a)).toFixed(1)}">${n}</text>`}).join('');
 
 const D={spd:0,rpm:0,cool:null,volt:null,load:null,thr:null,iat:null,fuel:null,map:null,maf:null,lph:null,eco:null,used:null};
@@ -535,7 +596,7 @@ function render(){
   const f=Math.min(rpm/7000,1);$('rpmArc').setAttribute('stroke-dasharray',`${(433.5*f).toFixed(1)} 578`);
   $('rpmArc').setAttribute('stroke',rpm>=6000?'#ff3b4e':'#00b4ff');
   $('shift').classList.toggle('on',engine&&rpm>=cfg.shift);
-  $('spdArc').setAttribute('stroke-dasharray',`${(565.5*Math.min(spd/160,1)).toFixed(1)} 754`);$('spdArc').setAttribute('stroke',spd>=cfg.limit?'#ff3b4e':'url(#sg)');
+  $('spdArc').setAttribute('stroke-dasharray',`${(768*Math.min(spd/200,1)).toFixed(1)} 1257`);$('spdArc').setAttribute('stroke',spd>=cfg.limit?'#ff3b4e':'url(#sg)');
   /* fuel: litres per hour from the air flow (MAF) or, on cars without it, from manifold pressure (K15 engine, 1462 cc) */
   D.lph=null;
   if(engine&&D.rpm>300){const air=D.maf!=null?D.maf:(D.map!=null?(D.rpm/120)*0.85*0.001462*(D.map*1000)/(287*((D.iat??30)+273.15))*1000:null);if(air!=null)D.lph=air/14.7/745*3600}
@@ -548,8 +609,8 @@ function render(){
   const STALE=k=>link!=='on'||!TS[k]||Date.now()-TS[k]>10000;
   for(const k of ['cool','load','thr','iat','volt','stft','ltft','ecuV']){if(D[k]!=null&&STALE(k))D[k]=null}
   if(D.fuelReal!=null&&STALE('fuel'))D.fuelReal=null;
-  const fmt={volt:v=>v.toFixed(1),cool:v=>Math.round(v),iat:v=>Math.round(v),load:v=>Math.round(v),thr:v=>Math.round(v),fuel:v=>Math.round(v),eco:v=>v.toFixed(1),used:v=>v.toFixed(2)};
-  const RNG={cool:[40,120],volt:[11,15],eco:[0,25],used:[0,5],load:[0,100],fuel:[0,100]};
+  const fmt={volt:v=>v.toFixed(1),cool:v=>Math.round(v),load:v=>Math.round(v),fuel:v=>Math.round(v),eco:v=>v.toFixed(1)};
+  const RNG={cool:[40,120],volt:[11,15],eco:[0,25],load:[0,100],fuel:[0,100]};
   for(const [k] of TILES){const r=RNG[k],v=D[k];$('b_'+k).style.width=v==null?'0':Math.max(0,Math.min(1,(v-r[0])/(r[1]-r[0])))*100+'%'}
   for(const [k] of TILES)$('v_'+k).textContent=D[k]==null?'--':fmt[k](D[k]);
   if(D.fuel==null&&noData.has('2F'))$('t_fuel').querySelector('.cap').textContent='Fuel left · set in Car';
@@ -577,7 +638,7 @@ function tickTrip(){
   const now=Date.now(),dt=Math.min((now-lastTick)/1000,5);lastTick=now;
   if(engine&&cur){cur.dist+=D.spd*dt/3600;cur.max=Math.max(cur.max,D.spd);cur.drive+=dt;if(D.lph!=null)cur.fuel=(cur.fuel||0)+D.lph*dt/3600}
   const t=cur||loadTrips()[0];
-  $('driveH').textContent=cur?'Current drive':t?'Last drive':'Current drive';
+  $('driveH').textContent=cur?'CURRENT DRIVE':t?'LAST DRIVE':'CURRENT DRIVE';
   const sec=t?(cur?cur.drive:(t.end-t.start)/1000):0,m=Math.floor(sec/60);
   $('tTime').textContent=Math.floor(m/60)+':'+String(m%60).padStart(2,'0');
   $('tDist').textContent=t?t.dist.toFixed(1):'0.0';
@@ -595,8 +656,8 @@ function drawTrace(){const sv=$('trace');const W=sv.clientWidth||280,H=64,mx=Mat
   sv.setAttribute('viewBox',`0 0 ${W} ${H}`);sv.innerHTML=`<line x1="0" x2="${W}" y1="${H-1}" y2="${H-1}" stroke="#00e5ff33"/><polyline points="${pts}" fill="none" stroke="#00e5ff" stroke-width="2" style="filter:drop-shadow(0 0 4px #00e5ff)"/>`}
 const DIRS={0:'N',45:'NE',90:'E',135:'SE',180:'S',225:'SW',270:'W',315:'NW'};
 $('tapeIn').innerHTML=Array.from({length:49},(_,i)=>{const d=((i*15-180)%360+360)%360;return `<span class="${DIRS[d]?'c':''}">${DIRS[d]||'·'}</span>`}).join('');
-let heading=null;function drawTape(){const el=$('tapeIn'),w=el.parentElement.clientWidth;const h=heading??0;el.style.transform=`translateX(${w/2-((h+180)/15)*30-15}px)`;$('hdg').textContent=heading==null?'---°':Math.round(heading)+'°'}
-function clock(){const d=new Date();$('clock').textContent=d.getHours().toString().padStart(2,'0')+':'+d.getMinutes().toString().padStart(2,'0');nightDim()}
+let heading=null;function drawTape(){const el=$('tapeIn'),w=el.parentElement.clientWidth||300;const h=heading??0;el.style.transform=`translateX(${w/2-((h+180)/15)*30-15}px)`;$('hdg').textContent=heading==null?'---°':Math.round(heading)+'°';$('cDir').textContent=heading==null?'--':['N','NE','E','SE','S','SW','W','NW'][Math.round(heading/45)%8];$('needle').style.transform=`rotate(${heading??0}deg)`}
+function clock(){const d=new Date();$('dateTxt').textContent=d.toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'});$('clock').textContent=d.getHours().toString().padStart(2,'0')+':'+d.getMinutes().toString().padStart(2,'0');nightDim()}
 function nightDim(){const h=new Date().getHours();document.body.classList.toggle('night',cfg.night2&&(h>=19||h<6))}
 
 /* ---------- location ---------- */
@@ -1010,6 +1071,7 @@ function unlock(){
 document.addEventListener('pointerdown',e=>{unlock();if(!e.target.closest('#startBtn'))startGps()});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){try{navigator.wakeLock?.request('screen')}catch(e){}lastTick=Date.now();flush();if(link!=='on')autoReconnect()}});
 $('startBtn').onclick=()=>{unlock();connect()};
+document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>$(b.dataset.go).click()));
 $('docList').addEventListener('change',e=>{const f=e.target.files?.[0];if(f)savePhoto(e.target.dataset.doc,f)});
 $('docList').addEventListener('click',e=>{const v=e.target.dataset?.view;if(v)viewPhoto(v)});
 $('photoDone').onclick=()=>$('photoSheet').classList.remove('open');
