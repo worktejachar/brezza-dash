@@ -89,6 +89,7 @@ button:active{background:#00b4ff22}
     <symbol id="i-gauge" viewBox="0 0 24 24"><path d="M4 17a8 8 0 1 1 16 0M12 17l4-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
     <symbol id="i-odo" viewBox="0 0 24 24"><path d="M3 17a9 9 0 0 1 18 0zM7 14h2M15 14h2M11 9h2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
     <symbol id="i-road" viewBox="0 0 24 24"><path d="M9 3L4 21M15 3l5 18M12 5v2M12 10v3M12 16v3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-nav" viewBox="0 0 24 24"><path d="M12 2l7 19-7-4-7 4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
     <symbol id="i-heart" viewBox="0 0 24 24"><path d="M3 12h4l2-4 3 8 2-4h7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   </defs>
 </svg>
@@ -130,6 +131,27 @@ button{font-family:inherit}
 #toast{position:fixed;top:66px;left:calc(50% + 110px);transform:translate(-50%,-20px);opacity:0;z-index:30;background:var(--acc);color:#001428;font-weight:700;padding:12px 24px;border-radius:999px;transition:.3s;max-width:80vw;text-align:center;box-shadow:0 0 30px #1aa3ff99}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 body.night{filter:brightness(.92)}
+/* copilot bar */
+.cop{display:flex;align-items:center;gap:14px;min-height:54px;margin:0 0 12px;padding:6px 8px 6px 14px;border:1px solid #1b4a78;border-radius:14px;background:linear-gradient(90deg,#06213fcc,#030c19cc);box-shadow:inset 0 0 20px #1aa3ff14}
+#copIc{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font:700 22px/1 Rajdhani,sans-serif;color:#001428;background:var(--acc);box-shadow:0 0 16px #1aa3ff99}
+.copTx{flex:1;min-width:0;display:flex;flex-direction:column}
+#copT{font:600 19px/1.15 Rajdhani,sans-serif;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#copS{font-size:14px;color:#a9c0d6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#copAct{display:flex;gap:8px;flex:none}
+#copAct button{white-space:nowrap;min-height:42px;padding:0 16px;border:1px solid #1aa3ff;border-radius:10px;background:#0a2f5f;color:#fff;font-size:15px;font-weight:600;cursor:pointer;clip-path:none}
+#copAct button.g{border-color:var(--warn);color:var(--warn);background:#2a2208}
+.cop.navm{border-color:#1aa3ff;box-shadow:0 0 22px #1aa3ff55,inset 0 0 20px #1aa3ff22}
+.cop.navm #copIc{font-size:28px}.cop.navm #copT{font-size:24px}
+.cop.warn{border-color:var(--warn)}.cop.warn #copIc{background:var(--warn);box-shadow:0 0 16px #ffcc4d99}
+/* day: sunlight contrast */
+body.day{background:#000}
+body.day{--dim:#c6d8ea}
+body.day .tile,body.day .wide,body.day .quick button,body.day .cop{border-color:#3f8fd8;background:#02080f}
+body.day .tile .cap,body.day .wide span,body.day .ring .t,body.day .ring .u,body.day .nav button,body.day #copS,body.day .dt{color:#eef7ff}
+body.day .drive,body.day .sstat div{color:#c6d8ea}
+body.day #spd,body.day #hello span{text-shadow:none}
+body.day .speedo svg{filter:none}
+body.night{filter:brightness(.72) saturate(.85)}
 /* dial row */
 .dials{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.4fr) minmax(0,1fr);align-items:center;gap:10px;flex:1;min-height:0;padding-top:6px}
 .dials::after{content:"";position:absolute;left:18%;right:18%;bottom:0;height:30px;background:radial-gradient(50% 100% at 50% 0%,#1aa3ffaa,transparent 70%);filter:blur(6px);pointer-events:none}
@@ -153,7 +175,7 @@ body.night{filter:brightness(.92)}
 #cDir{font:700 clamp(30px,3.6vw,44px)/1 Rajdhani,sans-serif;color:#fff}
 #hdg{font:700 clamp(18px,2.4vw,30px)/1 Rajdhani,sans-serif;color:#fff}
 /* current drive line */
-.drive{display:flex;justify-content:center;align-items:baseline;gap:22px;font-size:14px;color:var(--dim);margin:2px 0 10px}
+.drive{white-space:nowrap;display:flex;justify-content:center;align-items:baseline;gap:22px;font-size:14px;color:var(--dim);margin:2px 0 10px}
 .drive b{font:600 18px Rajdhani,sans-serif;color:#eaf6ff;margin-right:4px}
 #driveH{font-size:13px;color:var(--acc);font-weight:700;letter-spacing:.08em;margin:0}
 #parkTxt{max-width:280px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -192,7 +214,7 @@ body.night{filter:brightness(.92)}
 .quick button svg{width:36px;height:36px}
 .quick button:first-child{border-color:#1aa3ff;box-shadow:0 0 22px #1aa3ff66,inset 0 0 16px #1aa3ff33;background:linear-gradient(180deg,#0a3a72,#061b38)}
 .quick button:active{transform:scale(.98)}
-@media(max-height:780px){.quick button{min-height:66px;font-size:16px;flex-direction:row}.quick button svg{width:26px;height:26px}.tile{padding:8px 14px 10px}.tile .v{font-size:26px}.wide b{font-size:24px}.wide{padding:8px 4px}}
+@media(max-height:780px){.cop{min-height:46px;margin-bottom:8px}#copIc{width:34px;height:34px}.quick button{min-height:66px;font-size:16px;flex-direction:row}.quick button svg{width:26px;height:26px}.tile{padding:8px 14px 10px}.tile .v{font-size:26px}.wide b{font-size:24px}.wide{padding:8px 4px}}
 @media(max-width:1100px){.side{width:72px;padding:14px 8px}.brand,.tag,.greet,.sstat,.ver{display:none}.nav button span{display:none}.nav button{justify-content:center;padding:0}#toast{left:50%}}
 @media(max-width:760px){#hello{font-size:17px}.dt{display:none}body{flex-direction:column!important}.side{display:none}.dials{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.speedo{grid-column:1/-1;order:-1}.cards,.wide{grid-template-columns:repeat(2,minmax(0,1fr))}.wide>div{border:0;padding:8px 12px}.quick{grid-template-columns:repeat(3,minmax(0,1fr))}.dt{justify-content:flex-start}}
 </style>
@@ -203,9 +225,11 @@ body.night{filter:brightness(.92)}
   <div style="height:14px"></div>
   <nav class="nav" aria-label="Main">
     <button class="act" type="button"><svg class="ic"><use href="#i-home"/></svg><span>Dashboard</span></button>
+    <button id="navBtn" type="button"><svg class="ic"><use href="#i-nav"/></svg><span>Navigate</span></button>
     <button id="codesBtn" type="button"><svg class="ic"><use href="#i-engine"/></svg><span>Diagnostics</span></button>
     <button id="histBtn" type="button"><svg class="ic"><use href="#i-route"/></svg><span>Trips</span></button>
     <button id="careBtn" type="button"><svg class="ic"><use href="#i-fuel"/></svg><span>Fuel &amp; Care</span></button>
+    <button id="maintBtn" type="button"><svg class="ic"><use href="#i-wrench"/></svg><span>Maintenance</span></button>
     <button id="perfBtn" type="button"><svg class="ic"><use href="#i-chart"/></svg><span>Performance</span></button>
     <button id="pairBtn" type="button"><svg class="ic"><use href="#i-phone"/></svg><span>Phone</span></button>
     <button id="setBtn" type="button"><svg class="ic"><use href="#i-gear"/></svg><span>Settings</span></button>
@@ -263,9 +287,10 @@ body.night{filter:brightness(.92)}
 
   <div class="drive">
     <h3 id="driveH">CURRENT DRIVE</h3>
-    <span><b id="tTime">0:00</b>time</span><span><b id="tDist">0.0</b>km</span><span><b id="tAvg">0</b>avg km/h</span><span><b id="tMax">0</b>top km/h</span><span><b id="tScore">--</b>score</span>
+    <span><b id="tTime">0:00</b>time</span><span><b id="tDist">0.0</b>km</span><span><b id="tAvg">0</b>avg</span><span><b id="tMax">0</b>top</span><span><b id="tScore">--</b>score</span><span><b id="tEco">--</b>eco</span>
     <span id="parkTxt">Parking spot saves when you switch the engine off.</span>
   </div>
+  <section class="cop" id="cop"><div id="copIc">◆</div><div class="copTx"><b id="copT">Copilot</b><span id="copS"></span></div><div id="copAct"></div></section>
   <div id="carInfo" hidden></div><svg id="trace"></svg>
 
   <section class="cards" id="tiles"></section>
@@ -277,11 +302,11 @@ body.night{filter:brightness(.92)}
   </section>
 
   <section class="quick">
-    <button type="button" data-go="codesBtn"><svg class="ic"><use href="#i-engine"/></svg>Live Diagnostics</button>
+    <button type="button" data-go="navBtn"><svg class="ic"><use href="#i-nav"/></svg>Navigate</button>
+    <button type="button" data-go="codesBtn"><svg class="ic"><use href="#i-engine"/></svg>Diagnostics</button>
     <button type="button" data-go="histBtn"><svg class="ic"><use href="#i-route"/></svg>Trip History</button>
     <button type="button" data-go="careBtn"><svg class="ic"><use href="#i-fuel"/></svg>Fuel Log</button>
     <button type="button" data-go="healthCell"><svg class="ic"><use href="#i-heart"/></svg>Health</button>
-    <button type="button" data-go="careBtn"><svg class="ic"><use href="#i-doc"/></svg>Documents</button>
   </section>
 </div>
 
@@ -310,7 +335,8 @@ body.night{filter:brightness(.92)}
     <div class="row"><label for="sBreak">Rest reminder after (minutes)</label><input type="number" id="sBreak" min="30" max="300" step="15"></div>
     <div class="row"><label for="sService">Service every (km)</label><input type="number" id="sService" min="1000" max="20000" step="500"></div>
     <div class="row"><span>Distance since last service</span><span><b id="svcKm" class="num">0</b> km <button id="svcReset" style="margin-left:8px">Serviced today</button></span></div>
-    <div class="row"><label for="sNight">Dim screen at night</label><input type="checkbox" id="sNight"></div>
+    <div class="row"><label for="sTheme">Display</label><select id="sTheme" style="font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px"><option value="auto">Auto (day / night by sunset)</option><option value="day">Day (sunlight contrast)</option><option value="night">Night (dimmer)</option></select></div>
+    <div class="row"><label for="sCop">Copilot voice (route guidance, briefings, eco tips)</label><input type="checkbox" id="sCop"></div>
     <div class="row"><span>Your data</span><span style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button id="expBtn">Export</button><button id="copyData">Copy</button><button id="delBtn" class="danger">Delete all my data</button></span></div>
     <div class="row"><label for="sOdo">Odometer reading now (km)</label><input type="number" id="sOdo" min="0" max="999999" placeholder="from your cluster"></div>
     <div class="row"><label for="sTank">Fuel tank size (litres)</label><input type="number" id="sTank" min="20" max="80"></div>
@@ -399,6 +425,7 @@ body.night{filter:brightness(.92)}
     <div class="btns" style="justify-content:flex-start"><button id="fSave" class="go">Save fill-up</button></div>
     <div class="tstats" id="fuelStats" style="margin-top:12px"></div>
     <div id="fuelList"></div>
+    <p class="cap" id="calTxt" style="margin:10px 0 4px;line-height:1.5"></p>
     <h3 class="sub">Documents and service dates</h3>
     <div class="row"><label for="dIns">Insurance expires</label><input type="date" id="dIns"></div>
     <div class="row"><label for="dPuc">PUC expires</label><input type="date" id="dPuc"></div>
@@ -433,11 +460,62 @@ body.night{filter:brightness(.92)}
   <div class="btns"><button id="healthDone" class="go">Close</button></div>
 </div></div>
 <div class="sheet" id="photoSheet"><div class="box"><img id="photoImg" alt="Document photo"><div class="btns"><button id="photoDone" class="go">Close</button></div></div></div>
+
+<style>
+#navSheet .box,#maintSheet .box{width:min(760px,100%)}
+.nsearch{display:flex;gap:10px}
+.nsearch input{flex:1;font:inherit;font-size:18px;color:var(--ink);background:var(--bg);border:1px solid #1b4a78;border-radius:12px;padding:12px 14px}
+.nsearch button,.chip,#navPick button,#navActive button,.mctl button{min-height:46px;padding:0 16px;border:1px solid #1aa3ff;border-radius:12px;background:#0a2f5f;color:#fff;font-size:16px;font-weight:600;cursor:pointer;clip-path:none}
+#navSaved{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 6px}
+.chip{background:#071a31;border-color:#1b4a78}
+.prow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+.prow b{display:block;font-size:17px}.prow .cap{display:block;font-size:13px}
+.prow .num{color:var(--acc2);font-size:17px;white-space:nowrap}
+#navPick{margin-top:12px;border:1px solid #1b4a78;border-radius:14px;padding:12px}
+#navMap{height:220px;border-radius:10px;margin:10px 0;background:#020a14}
+#navPick .btns,#navActive{justify-content:flex-start}
+#navActive{display:flex;align-items:center;gap:12px;margin-bottom:12px;padding:10px 12px;border:1px solid #1aa3ff;border-radius:12px}
+#navActive[hidden],#navPick[hidden]{display:none}
+.mrow{padding:12px 0;border-bottom:1px solid var(--line)}
+.mtop{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.mtop b{font-size:17px}.mtop span{font-size:14px;color:var(--dim);text-align:right}
+.mbar{height:6px;border-radius:9px;background:#13283f;margin:8px 0;overflow:hidden}
+.mbar i{display:block;height:100%;background:linear-gradient(90deg,#0a8cff,#34d6ff)}
+.mrow.soon .mbar i{background:var(--warn)}.mrow.late .mbar i{background:var(--red)}
+.mrow.soon .mtop span{color:var(--warn)}.mrow.late .mtop span{color:var(--red)}
+.mctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:14px;color:var(--dim)}
+.mctl button{min-height:38px;font-size:14px}
+.mctl input{font:inherit;font-size:15px;width:90px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 8px;margin:0 4px}
+</style>
+<div class="sheet" id="navSheet">
+  <div class="box">
+    <h2>Navigate</h2>
+    <div id="navActive" hidden><span>Navigating to <b></b></span><button id="navEnd" type="button">End navigation</button></div>
+    <div class="nsearch"><input id="navQ" type="search" placeholder="Search a place, address or landmark" autocomplete="off" enterkeyhint="search"><button id="navGo" type="button">Search</button></div>
+    <div class="cap" id="navWhere" style="margin-top:8px"></div>
+    <div id="navSaved"></div>
+    <div id="navPick" hidden>
+      <b id="navPickName" style="font-size:19px"></b><div class="cap" id="navPickInfo"></div>
+      <div id="navMap"></div>
+      <div class="btns"><button id="navStart" type="button">Start</button><button id="navMaps" type="button">Open in Google Maps</button><button id="navHome" type="button">Save as Home</button><button id="navWork" type="button">Save as Work</button></div>
+    </div>
+    <div id="navList"></div>
+    <div class="btns"><button id="navDone" type="button">Close</button></div>
+  </div>
+</div>
+<div class="sheet" id="maintSheet">
+  <div class="box">
+    <h2>Maintenance</h2>
+    <p class="cap" id="maintNote"></p>
+    <div id="maintList"></div>
+    <div class="btns"><button id="maintDone" type="button">Done</button></div>
+  </div>
+</div>
 <script>
 {
 const $=id=>document.getElementById(id);
 const store={get(k,d){try{const v=localStorage.getItem('bz_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('bz_'+k,JSON.stringify(v));return true}catch(e){return false}}};
-const cfg=Object.assign({name:'Teja Char',voice:true,limit:100,shift:3000,hot:105,fuel:15,brk:120,service:10000,night2:false,tank:48,alerts:true},store.get('cfg2',{}));
+const cfg=Object.assign({theme:'auto',copilot:true,name:'Teja Char',voice:true,limit:100,shift:3000,hot:105,fuel:15,brk:120,service:10000,night2:false,tank:48,alerts:true},store.get('cfg2',{}));
 
 /* ---------- cloud (phone sync) ---------- */
 const CLOUD={url:'https://tovoxilfszwpbpnflclw.supabase.co/rest/v1/',key:'sb_publishable_fh3d5Qi3HlDHLVb9OWW-cA_-lnoaZpx'};
@@ -526,6 +604,7 @@ function health(){
   if(hs.idle.length>=15){const m=hs.idle.reduce((a,b)=>a+b,0)/hs.idle.length,sd=Math.sqrt(hs.idle.reduce((a,b)=>a+(b-m)**2,0)/hs.idle.length);
     if(sd>80)add('Idle',8,false,`Idle RPM varies by about ${Math.round(sd)}. A rough idle can mean dirty throttle body, plugs or vacuum leak.`);else it.push({l:'Idle',ok:true,note:`Steady idle around ${Math.round(m)} RPM.`})}
   else it.push({l:'Idle',ok:null,note:'Needs a minute at idle to measure.'});
+  {const c=crankHealth();if(c.ok===false)add('Starting battery',c.pen,false,c.note);else it.push({l:'Starting battery',ok:c.ok,note:c.note})}
   if(hs.codes.length)add('Warning codes',Math.min(40,20*hs.codes.length),false,`${hs.codes.length} confirmed: ${hs.codes.join(', ')}.`);
   if(hs.pending.length)add('Pending codes',Math.min(24,8*hs.pending.length),false,`${hs.pending.length} pending: ${hs.pending.join(', ')}.`);
   if(!hs.codes.length&&!hs.pending.length)it.push({l:'Warning codes',ok:true,note:'No confirmed or pending codes at the last scan.'});
@@ -549,7 +628,7 @@ let metaT;function pushMeta(){clearTimeout(metaT);metaT=setTimeout(async()=>{if(
 /* ---------- odometer, service, fuel left ---------- */
 const odoTotal=()=>{const o=store.get('obdOdo',null);if(o)return o+(cur?cur.dist:0);const b=store.get('odoBase',null);return b==null?null:b+store.get('odo',0)+(cur?cur.dist:0)};
 const fuelLeft=()=>{const f=store.get('fuelLeft',null);return f==null?null:Math.max(0,f-(cur&&cur.fuel?cur.fuel:0))};
-function avgKmpl(){const t=loadTrips(),f=t.reduce((a,x)=>a+(x.fuel||0),0),d=t.reduce((a,x)=>a+(x.fuel?x.dist:0),0);return f>1?d/f:15}
+function avgKmpl(){const rk=store.get('realKmpl',[]).slice(0,3);if(rk.length){const l=rk.reduce((a,x)=>a+x.l,0);if(l>0)return rk.reduce((a,x)=>a+x.km,0)/l}const t=loadTrips(),f=t.reduce((a,x)=>a+(x.fuel||0),0),d=t.reduce((a,x)=>a+(x.fuel?x.dist:0),0);return f>1?d/f:15}
 function carInfo(){
   const o=odoTotal(),since=store.get('odo',0)-store.get('svcBase',0)+(cur?cur.dist:0),due=Math.round(cfg.service-since),fl=fuelLeft(),parts=[];
   parts.push(o!=null?`Odometer ${Math.round(o).toLocaleString('en-IN')} km`:'Odometer: set it in Settings');
@@ -582,7 +661,7 @@ function greetWord(){const h=new Date().getHours();return h<5?'Good night':h<12?
 function applyName(){$('wname').textContent=cfg.name;$('hname').textContent=cfg.name;$('hello').firstChild.textContent=greetWord()+', '}
 function say(t){if(!cfg.voice||!('speechSynthesis' in window))return;try{const u=new SpeechSynthesisUtterance(t);u.rate=.95;u.pitch=.95;u.lang='en-IN';speechSynthesis.speak(u)}catch(e){}}
 let tt;function toast(t,ms=4000){$('toast').textContent=t;$('toast').classList.add('show');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('show'),ms)}
-function alertMsg(t){toast(t);say(t)}
+function alertMsg(t){toast(t);say(t);if(typeof cop!=='undefined'){cop.msg=t;cop.at=Date.now();cop.kind='warn';cop.act=null;renderCop()}}
 function status(cls,t){$('status').className='pill'+(cls?' '+cls:'');$('stxt').textContent=t}
 
 function render(){
@@ -598,7 +677,7 @@ function render(){
   $('spdArc').setAttribute('stroke-dasharray',`${(768*Math.min(spd/200,1)).toFixed(1)} 1257`);$('spdArc').style.opacity=spd>=0.5?1:0;$('spdArc').setAttribute('stroke',spd>=cfg.limit?'#ff3b4e':'url(#sg)');
   /* fuel: litres per hour from the air flow (MAF) or, on cars without it, from manifold pressure (K15 engine, 1462 cc) */
   D.lph=null;
-  if(engine&&D.rpm>300){const air=D.maf!=null?D.maf:(D.map!=null?(D.rpm/120)*0.85*0.001462*(D.map*1000)/(287*((D.iat??30)+273.15))*1000:null);if(air!=null)D.lph=air/14.7/745*3600}
+  if(engine&&D.rpm>300){const air=D.maf!=null?D.maf:(D.map!=null?(D.rpm/120)*0.85*0.001462*(D.map*1000)/(287*((D.iat??30)+273.15))*1000:null);if(air!=null)D.lph=air/14.7/745*3600*fuelCal()}
   D.used=cur&&cur.fuel?cur.fuel:null;
   const fl=fuelLeft(),estF=(typeof noData!=='undefined'&&noData.has('2F'))||D.fuelReal==null;
   if(estF&&fl!=null){D.fuel=fl/cfg.tank*100;$('t_fuel').querySelector('.cap').textContent='Fuel left (est.)'}
@@ -635,7 +714,8 @@ function checkAlerts(spd){
 }
 function tickTrip(){
   const now=Date.now(),dt=Math.min((now-lastTick)/1000,5);lastTick=now;
-  if(engine&&cur){cur.dist+=D.spd*dt/3600;cur.max=Math.max(cur.max,D.spd);cur.drive+=dt;if(D.lph!=null)cur.fuel=(cur.fuel||0)+D.lph*dt/3600}
+  if(engine&&cur){cur.dist+=D.spd*dt/3600;cur.max=Math.max(cur.max,D.spd);cur.drive+=dt;if(D.lph!=null)cur.fuel=(cur.fuel||0)+D.lph*dt/3600;if(D.rpm>300&&D.spd<2)cur.idle=(cur.idle||0)+dt;if(D.rpm>3000)cur.hi=(cur.hi||0)+dt}
+  distLog.push({t:now,km:cur?cur.dist:0});while(distLog.length&&now-distLog[0].t>180000)distLog.shift();
   const t=cur||loadTrips()[0];
   $('driveH').textContent=cur?'CURRENT DRIVE':t?'LAST DRIVE':'CURRENT DRIVE';
   const sec=t?(cur?cur.drive:(t.end-t.start)/1000):0,m=Math.floor(sec/60);
@@ -643,11 +723,12 @@ function tickTrip(){
   $('tDist').textContent=t?t.dist.toFixed(1):'0.0';
   $('tAvg').textContent=t&&t.drive>60?Math.round(t.dist/(t.drive/3600)):0;
   $('tMax').textContent=t?Math.round(t.max):0;
-  $('tScore').textContent=t?tripScore(t):'--';$('bScore').textContent=t?tripScore(t)+' / 100':'--';
+  $('tScore').textContent=t?tripScore(t):'--';{const e=ecoScore(t);$('tEco').textContent=e==null?'--':e}$('bScore').textContent=t?tripScore(t)+' / 100':'--';
   trace.push(Math.round(engine?D.spd:(gpsSpd||0)));if(trace.length>120)trace.shift();drawTrace();
   carInfo();perfSample();drawPerf();
-  if(moving()&&D.spd>10)document.querySelectorAll('.sheet.open').forEach(x=>{if(x.id!=='photoSheet'){x.classList.remove('open');perfOpen=false}});
+  if(moving()&&D.spd>10&&!passenger)document.querySelectorAll('.sheet.open').forEach(x=>{if(x.id!=='photoSheet'){x.classList.remove('open');perfOpen=false}});
   if(engine)pushStatus('driving');
+  copTick();renderCop();
 }
 const trace=[];
 function drawTrace(){const sv=$('trace');const W=sv.clientWidth||280,H=64,mx=Math.max(60,...trace);if(!W)return;
@@ -681,7 +762,7 @@ async function phoneHeading(){
 setInterval(phoneHeading,6000);
 let heading=null;function drawTape(){const el=$('tapeIn'),w=el.parentElement.clientWidth||300;const h=heading??0;el.style.transform=`translateX(${w/2-((h+180)/15)*30-15}px)`;$('hdg').textContent=heading==null?(compassAsked?'no compass':'tap to start'):Math.round(heading)+'°';$('cDir').textContent=heading==null?'--':['N','NE','E','SE','S','SW','W','NW'][Math.round(heading/45)%8];$('needle').style.transform=`rotate(${heading??0}deg)`}
 function clock(){const d=new Date();$('dateTxt').textContent=d.toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'});$('clock').textContent=d.getHours().toString().padStart(2,'0')+':'+d.getMinutes().toString().padStart(2,'0');nightDim()}
-function nightDim(){const h=new Date().getHours();document.body.classList.toggle('night',cfg.night2&&(h>=19||h<6))}
+function nightDim(){applyTheme()}
 
 /* ---------- location ---------- */
 let lastFix=store.get('lastFix',null),watching=false;
@@ -869,7 +950,7 @@ async function poll(){
     if(engine){await readPid('0D');scoreTick();if(!(await readPid('10')))await readPid('0B');
       if(n%4===0)for(const p of ['05','04','11','0F','2F'])await readPid(p);
       if(n%(perfOpen?3:10)===0)for(const p of ['06','07','42','33'])await readPid(p)}
-    else{D.spd=0;await new Promise(r=>setTimeout(r,1500))}
+    else{D.spd=0;if(ok)await crankWatch();else await new Promise(r=>setTimeout(r,1500))}
     if(n%6===0){const v=await send('ATRV');const m=v.match(/(\d+\.\d)/);if(m&&+m[1]>6&&+m[1]<18){D.volt=+m[1];mark('volt');healthSample()}}
     n++;render();
   }
@@ -897,7 +978,8 @@ async function link_(d){
   poll();
 }
 async function engineOn(){
-  engine=true;engineAt=Date.now();status('on','Engine running');applyName();
+  const crank=crankTake();
+  engine=true;engineAt=Date.now();status('on','Engine running');applyName();cop.ha=cop.hb=cop.rev=0;
   noData.clear();alerted={};lastTick=Date.now();
   if(!cur)startTrip();
   await new Promise(r=>setTimeout(r,1200));
@@ -908,15 +990,18 @@ async function engineOn(){
   say(`${greetWord()}, ${cfg.name}. All systems online. ${v}${codes.length?`${codes.length} warning code${codes.length>1?'s':''} found. Check warning codes.`:'No warning codes. '}${svc<300?`Service due in ${Math.max(0,Math.round(svc))} kilometres.`:''}${(()=>{const d=dueSoon()[0];return d&&d.d<=15?(d.d<0?d.l+' has expired. ':d.l+' is due in '+d.d+' days. '):''})()}Drive safe.`);
   notify('Brezza started','Engine started at '+fmtT(Date.now()));
   toast(`Welcome, ${cfg.name}`);
+  Promise.race([weather(),new Promise(r=>setTimeout(r,2500))]).finally(brief);
+  if(crank!=null&&crank<9.6)setTimeout(()=>copilot(`Battery dipped to ${crank.toFixed(1)} volts while starting. It may be getting weak; have it tested soon.`,{kind:'warn'}),9000);
+  loadGuard().then(g=>{if(g)guardAlert()});
   pushStatus('driving',true);
 }
 function engineOff(){
   if(!engine)return;
   engine=false;offSince=0;D.spd=D.rpm=0;store.set('lastOff',Date.now());
   status(link==='on'?'on':'',link==='on'?'Engine off':'Car off');
-  const score=cur?tripScore(cur):null,km=cur?cur.dist:0;
+  const score=cur?tripScore(cur):null,km=cur?cur.dist:0,eco=cur?ecoScore(cur):null;passenger=false;
   savePark();endTrip();render();
-  say(`Engine off. ${score!=null&&km>0.3?'Drive score '+score+'. ':''}Goodbye, ${cfg.name}. Parking spot saved.`);
+  say(`Engine off. ${score!=null&&km>0.3?'Drive score '+score+(eco!=null?', eco score '+eco:'')+'. ':''}Goodbye, ${cfg.name}. Parking spot saved.`);
   setTimeout(async()=>{const pp=await phonePts(Date.now()-240000,Date.now());const lp=pp[pp.length-1];if(lp){store.set('park',{lat:lp.lat,lng:lp.lng,at:Date.now(),src:'phone'});showPark();pushStatus('parked',true)}},45000);
   setTimeout(()=>{const p=store.get('park',null);notify('Brezza parked',`${km.toFixed(1)} km drive${score!=null?', score '+score:''}. Tap to see where it is parked.`,p?`https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}`:null)},4000);
   pushMeta();
@@ -1012,7 +1097,7 @@ $('codeDone').onclick=()=>$('codeSheet').classList.remove('open');
 
 /* ---------- driving mode: menus only when stopped ---------- */
 const moving=()=>engine&&D.spd>5;
-function parkedOnly(fn){return(...a)=>{if(moving()){toast('Available when the car is stopped',2500);return}fn(...a)}}
+function parkedOnly(fn){return(...a)=>{if(moving()&&!passenger){toast('Available when stopped. A passenger can tap Passenger on the Copilot bar.',3500);return}fn(...a)}}
 /* ---------- performance view ---------- */
 const HB={rpm:[],load:[],thr:[],stft:[],ltft:[],iat:[]};
 function perfSample(){for(const k in HB){HB[k].push(D[k]??null);if(HB[k].length>120)HB[k].shift()}}
@@ -1034,7 +1119,7 @@ let delArmed=0;
 async function deleteAll(){
   if(!delArmed){delArmed=1;$('delBtn').textContent='Tap again to delete everything';setTimeout(()=>{delArmed=0;$('delBtn').textContent='Delete all my data'},4000);return}
   $('delBtn').textContent='Deleting…';
-  for(const t of ['trips','car_status','car_meta','doc_photos']){try{await api(t+'?car_key=eq.'+carKey,{method:'DELETE'})}catch(e){}}
+  for(const t of ['trips','car_status','car_meta','doc_photos','phone_points','car_cmd','share_links']){try{await api(t+'?car_key=eq.'+carKey,{method:'DELETE'})}catch(e){}}
   try{localStorage.clear()}catch(e){}
   toast('All data deleted. Pair your phone again.');setTimeout(()=>location.reload(),1500);
 }
@@ -1072,7 +1157,7 @@ function careRender(){
   $('fuelList').innerHTML=log.slice(0,6).map(f=>`<div class="due"><span>${new Date(f.at).toLocaleDateString(undefined,{day:'numeric',month:'short'})}${f.full?' · full tank':''}</span><b>${f.l.toFixed(1)} L · ${f.cost?inr(f.cost):''}</b></div>`).join('');
   const dc=store.get('docs',{});for(const [id,k] of DOCS)$(id).value=dc[k]||'';
   $('docList').innerHTML=DOCS.map(([,k,l])=>{const d=daysLeft(dc[k]);return `<div class="due ${d!=null&&d<0?'late':d!=null&&d<=30?'soon':''}"><span>${l}${d!=null?' · '+(d<0?'expired '+(-d)+' days ago':d===0?'today':d+' days left'):''}</span><span style="display:flex;gap:8px">${store.get('img_'+k,null)?`<button data-view="${k}">View photo</button>`:''}<label class="photoBtn">${store.get('img_'+k,null)?'Replace':'Add photo'}<input type="file" accept="image/*" data-doc="${k}" hidden></label></span></div>`}).join('');
-  $('sAlerts').checked=cfg.alerts;
+  $('sAlerts').checked=cfg.alerts;$('calTxt').innerHTML=calText();
   $('alertHow').innerHTML=`On your phone, install the free <b>ntfy</b> app, tap <b>+</b> and subscribe to the topic <b style="color:var(--acc)">${TOPIC}</b>. You'll then get a notification when the car starts, parks, goes over speed, overheats or runs low on fuel. Keep the topic private: anyone who knows it can read these alerts.`;
 }
 $('careBtn').onclick=parkedOnly(()=>{careRender();$('careSheet').classList.add('open')});
@@ -1080,19 +1165,19 @@ $('careDone').onclick=()=>$('careSheet').classList.remove('open');
 $('fSave').onclick=()=>{
   const l=+$('fL').value,cost=+$('fC').value,full=$('fFull').checked;
   if(!(l>0)){toast('Enter the litres filled');return}
-  const log=store.get('fuelLog',[]);log.unshift({at:Date.now(),l,cost:cost>0?cost:null,full,odo:store.get('odo',0)});store.set('fuelLog',log.slice(0,200));
+  const log=store.get('fuelLog',[]);log.unshift({at:Date.now(),l,cost:cost>0?cost:null,full,odo:store.get('odo',0)});store.set('fuelLog',log.slice(0,200));const cal=calibrate(log);
   const f=store.get('fuelLeft',null);store.set('fuelLeft',full?cfg.tank+(cur?.fuel||0):Math.min(cfg.tank+(cur?.fuel||0),(f??0)+l));
-  $('fL').value='';$('fC').value='';$('fFull').checked=false;careRender();carInfo();render();pushMeta();toast('Fill-up saved');
+  $('fL').value='';$('fC').value='';$('fFull').checked=false;careRender();carInfo();render();pushMeta();toast(cal&&cal.real?`Fill-up saved. Real mileage ${cal.real.toFixed(1)} km/L`:'Fill-up saved');
 };
 DOCS.forEach(([id,k])=>$(id).addEventListener('change',()=>{const dc=store.get('docs',{});dc[k]=$(id).value;store.set('docs',dc);careRender();carInfo();pushMeta()}));
 $('sAlerts').addEventListener('change',()=>{cfg.alerts=$('sAlerts').checked;store.set('cfg2',cfg)});
 $('testAlert').onclick=()=>{if(!cfg.alerts){toast('Turn on phone alerts first');return}notify('Brezza test','Alerts are working, '+cfg.name+'.');toast('Test alert sent. Check your phone.')};
 
 /* ---------- settings ---------- */
-const SET=[['sName','name','t'],['sVoice','voice','c'],['sLimit','limit','n'],['sShift','shift','n'],['sHot','hot','n'],['sFuel','fuel','n'],['sBreak','brk','n'],['sService','service','n'],['sNight','night2','c'],['sTank','tank','n'],['sAlerts','alerts','c']];
+const SET=[['sName','name','t'],['sVoice','voice','c'],['sLimit','limit','n'],['sShift','shift','n'],['sHot','hot','n'],['sFuel','fuel','n'],['sBreak','brk','n'],['sService','service','n'],['sTheme','theme','s'],['sCop','copilot','c'],['sTank','tank','n'],['sAlerts','alerts','c']];
 function fillSet(){for(const [id,k,t] of SET){if(t==='c')$(id).checked=cfg[k];else $(id).value=cfg[k]}$('svcKm').textContent=Math.round(store.get('odo',0)-store.get('svcBase',0));const o=odoTotal();$('sOdo').value=o?Math.round(o):'';fuelTxt()}
 function saveSet(){
-  for(const [id,k,t] of SET){if(t==='c')cfg[k]=$(id).checked;else if(t==='t')cfg[k]=$(id).value.trim()||'Teja Char';else{const v=+$(id).value;if(v>0)cfg[k]=v}}
+  for(const [id,k,t] of SET){if(t==='c')cfg[k]=$(id).checked;else if(t==='s')cfg[k]=$(id).value;else if(t==='t')cfg[k]=$(id).value.trim()||'Teja Char';else{const v=+$(id).value;if(v>0)cfg[k]=v}}
   store.set('cfg2',cfg);applyName();$('limitTxt').textContent=`Alert at ${cfg.limit} km/h`;nightDim();render();
 }
 SET.forEach(([id])=>$(id).addEventListener('change',saveSet));
@@ -1105,6 +1190,289 @@ $('svcReset').onclick=()=>{store.set('svcBase',store.get('odo',0));fillSet();toa
 $('setBtn').onclick=parkedOnly(()=>{fillSet();$('setSheet').classList.add('open')});
 $('setDone').onclick=()=>{saveSet();$('setSheet').classList.remove('open')};
 document.querySelectorAll('.sheet').forEach(s=>s.addEventListener('click',e=>{if(e.target===s)s.classList.remove('open')}));
+
+/* ================= COPILOT · NAVIGATION · CARE (v13) ================= */
+
+/* ---------- day / night display ---------- */
+function sunTimes(lat,lng,d=new Date()){
+  const r=Math.PI/180,N=Math.floor((d-new Date(d.getFullYear(),0,0))/864e5),g=2*Math.PI/365*(N-1);
+  const eq=229.18*(0.000075+0.001868*Math.cos(g)-0.032077*Math.sin(g)-0.014615*Math.cos(2*g)-0.040849*Math.sin(2*g));
+  const de=0.006918-0.399912*Math.cos(g)+0.070257*Math.sin(g)-0.006758*Math.cos(2*g)+0.000907*Math.sin(2*g)-0.002697*Math.cos(3*g)+0.00148*Math.sin(3*g);
+  const ha=Math.acos(Math.cos(90.833*r)/(Math.cos(lat*r)*Math.cos(de))-Math.tan(lat*r)*Math.tan(de))/r;
+  const noon=720-4*lng-eq,base=Date.UTC(d.getFullYear(),d.getMonth(),d.getDate());
+  return[new Date(base+(noon-4*ha)*6e4),new Date(base+(noon+4*ha)*6e4)];
+}
+function isDark(){const p=lastFix||store.get('park',null)||{lat:12.97,lng:77.59};try{const [a,b]=sunTimes(p.lat,p.lng),n=new Date();return n<a||n>b}catch(e){const h=new Date().getHours();return h>=19||h<6}}
+function applyTheme(){const m=cfg.theme||'auto',dark=m==='night'||(m==='auto'&&isDark());document.body.classList.toggle('night',dark);document.body.classList.toggle('day',!dark)}
+
+/* ---------- mileage calibration from full-tank fill-ups ---------- */
+const fuelCal=()=>store.get('fuelCal',{f:1,n:0}).f;
+function calibrate(log){
+  const now=log[0];if(!now||!now.full)return null;
+  const pi=log.findIndex((f,i)=>i>0&&f.full);if(pi<0)return null;
+  const prev=log[pi],actual=log.slice(0,pi).reduce((a,f)=>a+f.l,0),km=now.odo-prev.odo;
+  const est=loadTrips().filter(t=>t.start>=prev.at&&t.start<now.at).reduce((a,t)=>a+(t.fuel||0),0)+(cur&&cur.start>=prev.at?cur.fuel||0:0);
+  let out={};
+  if(km>30&&actual>1){const r=store.get('realKmpl',[]);r.unshift({at:now.at,kmpl:+(km/actual).toFixed(2),km:Math.round(km),l:+actual.toFixed(2)});store.set('realKmpl',r.slice(0,20));out.real=km/actual}
+  if(est>1.5&&actual>1.5){const k=actual/est;if(k>0.5&&k<2){const c=store.get('fuelCal',{f:1,n:0});c.f=Math.min(2,Math.max(0.5,c.f*Math.pow(k,c.n?0.6:1)));c.n++;c.at=Date.now();store.set('fuelCal',c);out.k=k}}
+  return out;
+}
+function calText(){
+  const c=store.get('fuelCal',{f:1,n:0}),r=store.get('realKmpl',[]);
+  if(!r.length)return 'To make fuel, range and mileage exact: tick <b>Filled to full</b> every time you fill the tank fully. After the second full fill-up the app learns your real mileage.';
+  return `Real mileage from your fill-ups: <b>${avgKmpl().toFixed(1)} km/L</b> (last ${Math.min(3,r.length)} full tank${r.length>1?'s':''}). Fuel estimate ${c.n?`calibrated ${c.n} time${c.n>1?'s':''} (×${c.f.toFixed(2)})`:'will calibrate at the next full fill-up'}.`;
+}
+
+/* ---------- maintenance schedule ---------- */
+const MAINT=[['oil','Engine oil & filter',10000,12],['air','Air filter',20000,24],['ac','AC cabin filter',10000,12],['plug','Spark plugs',40000,48],['brake','Brake fluid',40000,24],['coolant','Coolant',60000,48],['rot','Tyre rotation',10000,12],['align','Wheel alignment & balancing',10000,12],['batt','Battery check',0,12],['wiper','Wiper blades',0,12]];
+const odoNow=()=>store.get('odo',0)+(cur?cur.dist:0);
+function maintState(){
+  const m=store.get('maint',{}),iv=store.get('maintIv',{}),o=odoNow();
+  return MAINT.map(([k,l,km,mo])=>{
+    const ik=iv[k]?.km??km,im=iv[k]?.mo??mo,d=m[k];
+    if(!d)return{k,l,ik,im,known:false,pct:-1};
+    const kl=ik?ik-(o-d.odo):null,ml=im&&d.at?im-(Date.now()-d.at)/(30.44*864e5):null;
+    return{k,l,ik,im,known:true,d,kl,ml,pct:Math.max(kl!=null?1-kl/ik:0,ml!=null?1-ml/im:0)};
+  });
+}
+function maintDue(){return maintState().filter(x=>x.known&&x.pct>=0.95).sort((a,b)=>b.pct-a.pct)}
+function maintLine(x){
+  if(!x.known)return 'Not recorded yet';
+  const parts=[];
+  if(x.kl!=null)parts.push(x.kl<0?`overdue by ${Math.round(-x.kl).toLocaleString('en-IN')} km`:`${Math.round(x.kl).toLocaleString('en-IN')} km left`);
+  if(x.ml!=null)parts.push(x.ml<0?`overdue by ${Math.ceil(-x.ml)} month${Math.ceil(-x.ml)>1?'s':''}`:x.ml<1?'due this month':`${Math.floor(x.ml)} month${Math.floor(x.ml)>1?'s':''} left`);
+  return parts.join(' · ')+(x.d.at?` · done ${new Date(x.d.at).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})}`:'');
+}
+function maintRender(){
+  const o=odoTotal(),off=o!=null?o-odoNow():null;
+  $('maintNote').innerHTML=o==null?'Set your odometer in Settings to enter the kilometre reading of a past service. Typical intervals are shown; change them to match your service book.':'Typical intervals are shown; change them to match your service book. Tap <b>Done today</b> after each job.';
+  $('maintList').innerHTML=maintState().map(x=>{const cls=!x.known?'':x.pct>=1?'late':x.pct>=0.85?'soon':'';const w=x.known?Math.min(100,Math.max(3,x.pct*100)):0;
+    return `<div class="mrow ${cls}" data-k="${x.k}"><div class="mtop"><b>${x.l}</b><span>${maintLine(x)}</span></div><div class="mbar"><i style="width:${w}%"></i></div>
+    <div class="mctl"><button data-act="done">Done today</button>${off!=null?`<label>Last done at <input type="number" data-act="km" placeholder="km" value="${x.known&&x.d.odo!=null?Math.round(x.d.odo+off):''}"></label>`:''}
+    <label>Every <input type="number" data-act="ik" value="${x.ik||''}" placeholder="—"> km</label><label><input type="number" data-act="im" value="${x.im||''}" placeholder="—"> months</label></div></div>`}).join('');
+}
+
+/* ---------- cranking voltage (battery health on every start) ---------- */
+const crankBuf=[];
+async function crankWatch(){
+  for(let i=0;i<7&&polling;i++){const v=await send('ATRV',700);const m=(v||'').match(/(\d+\.\d)/);if(m&&+m[1]>4&&+m[1]<18){crankBuf.push({t:Date.now(),v:+m[1]});while(crankBuf.length>400||(crankBuf.length&&Date.now()-crankBuf[0].t>15000))crankBuf.shift();D.volt=+m[1];mark('volt')}}
+}
+function crankTake(){
+  const s=crankBuf.filter(x=>Date.now()-x.t<15000);if(s.length<3)return null;
+  let mi=0;s.forEach((x,i)=>{if(x.v<s[mi].v)mi=i});if(mi===0)return null;
+  const v=s[mi].v,rest=Math.max(...s.slice(0,mi).map(x=>x.v));
+  if(rest-v<0.4)return null; /* no dip seen: the start happened between readings */
+  const h=store.get('crank',[]);h.unshift({at:Date.now(),v,rest});store.set('crank',h.slice(0,30));return v;
+}
+function crankHealth(){
+  const h=store.get('crank',[]).slice(0,5);if(!h.length)return{ok:null,note:'Measured the moment you start the engine, when Bluefy is connected before starting.'};
+  const v=h.reduce((a,x)=>a+x.v,0)/h.length;
+  if(v<9.6)return{ok:false,pen:12,note:`Voltage drops to ${v.toFixed(1)} V while starting. The battery is getting weak; have it tested soon.`};
+  if(v<10.2)return{ok:false,pen:5,note:`Voltage drops to ${v.toFixed(1)} V while starting. Acceptable, but watch it, especially on cold mornings.`};
+  return{ok:true,note:`Voltage stays at ${v.toFixed(1)} V while starting. Strong battery.`};
+}
+
+/* ---------- eco coach ---------- */
+const ecoScore=t=>{if(!t||t.drive<60)return null;const ip=(t.idle||0)/t.drive*100,hp=(t.hi||0)/t.drive*100;return Math.max(0,Math.round(100-Math.min(30,ip*0.6)-Math.min(25,hp)-3*(t.ha||0)-2*(t.hb||0)))};
+
+/* ---------- weather (Open-Meteo, free, no key) ---------- */
+const WMO=c=>c>=95?'thunderstorms':c>=80?'rain showers':c>=71?'snow':c>=61?'rain':c>=51?'drizzle':c>=45?'fog':c>=3?'cloudy':c>=1?'partly cloudy':'clear';
+async function weather(){
+  const w=store.get('wx',null);if(w&&Date.now()-w.at<1800000)return w;
+  const p=lastFix||store.get('park',null);if(!p||!navigator.onLine)return w;
+  try{const j=await(await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p.lat.toFixed(3)}&longitude=${p.lng.toFixed(3)}&current=temperature_2m,weather_code&hourly=precipitation_probability&forecast_hours=2&timezone=auto`)).json();
+    const n={at:Date.now(),t:Math.round(j.current.temperature_2m),c:j.current.weather_code,rain:Math.max(...(j.hourly?.precipitation_probability||[0]))};store.set('wx',n);renderCop();return n}catch(e){return w}
+}
+
+/* ---------- copilot ---------- */
+const cop={msg:'',at:0,kind:'info',cool:{},ha:0,hb:0,rev:0,lowRange:false};
+let passenger=false;
+function copilot(msg,o={}){
+  if(o.key){if(cop.cool[o.key]&&Date.now()-cop.cool[o.key]<(o.cool||0))return false;cop.cool[o.key]=Date.now()}
+  cop.msg=msg;cop.at=Date.now();cop.kind=o.kind||'info';cop.act=o.act||null;renderCop();
+  if(o.voice!==false&&cfg.copilot!==false)say(msg);return true;
+}
+function brief(){
+  const bits=[],fl=fuelLeft();
+  if(fl!=null)bits.push(`Range about ${Math.round(fl*avgKmpl()/10)*10} kilometres.`);
+  const m=maintDue()[0];if(m)bits.push(`${m.l} ${m.kl!=null&&m.kl<0||m.ml!=null&&m.ml<0?'is overdue':'is due soon'}.`);
+  const w=store.get('wx',null);if(w&&Date.now()-w.at<3600000){const rainy=w.c>=51||w.rain>=60;bits.push(`${w.t} degrees${rainy?(w.c>=51?' with '+WMO(w.c):', rain likely soon')+'. Drive carefully':''}.`)}
+  if(isDark())bits.push('Headlights on.');
+  if(nav)bits.push(`Navigation to ${nav.name} is ready.`);
+  if(bits.length&&cfg.copilot!==false)setTimeout(()=>say(bits.join(' ')),300);
+}
+function copTick(){
+  if(!engine||!cur){cop.lowRange=false;return}
+  if((cur.ha||0)>cop.ha)copilot('Smooth on the throttle. It saves fuel.',{key:'ha',cool:600000});
+  if((cur.hb||0)>cop.hb)copilot('Gentle braking. Keep a little more distance.',{key:'hb',cool:600000});
+  if((cur.rev||0)>cop.rev)copilot('Shift up earlier to save fuel.',{key:'rev',cool:900000});
+  cop.ha=cur.ha||0;cop.hb=cur.hb||0;cop.rev=cur.rev||0;
+  if(D.rpm>300&&D.spd<2&&idleSince&&Date.now()-idleSince>60000)copilot('Idling for a minute. Fine at a signal; switch off if you are waiting longer.',{key:'idle1',cool:600000,voice:false});
+  const fl=fuelLeft();if(fl!=null){const r=fl*avgKmpl();
+    if(r<60&&!cop.lowRange){cop.lowRange=true;copilot(`Range is about ${Math.round(r)} kilometres. Looking for the nearest fuel station.`,{kind:'warn'});nearFuelTell()}
+    if(r>90)cop.lowRange=false}
+}
+async function nearFuelTell(){const p=await myPos();if(!p)return;try{const s=(await fuelNear(p))[0];if(s)copilot(`Nearest fuel: ${s.name}, ${(s.d/1000).toFixed(1)} kilometres away.`,{kind:'warn',act:{label:'Go there',fn:()=>startNav(s)}})}catch(e){}}
+
+/* ---------- guard mode ---------- */
+let guard=false;
+async function loadGuard(){if(!navigator.onLine)return guard;try{const r=await api('car_cmd?select=guard&car_key=eq.'+carKey,{headers:{Prefer:''}});if(r.ok){const j=await r.json();guard=!!(j[0]&&j[0].guard);renderCop()}}catch(e){}return guard}
+async function setGuard(v){guard=v;renderCop();try{await api('car_cmd?on_conflict=car_key',{method:'POST',body:JSON.stringify({car_key:carKey,guard:v,updated_at:new Date().toISOString()})})}catch(e){}}
+function guardAlert(){const f=lastFix||store.get('park',null);
+  if(navigator.onLine){const q=new URLSearchParams({title:'Brezza started — Guard is ON',tags:'rotating_light,red_car',priority:'5'});if(f)q.set('click',`https://www.google.com/maps/search/?api=1&query=${f.lat},${f.lng}`);fetch('https://ntfy.sh/'+TOPIC+'?'+q,{method:'POST',body:`The engine was started at ${fmtT(Date.now())} while Guard mode was on. If this wasn't you, check the live location on My Brezza.`}).catch(()=>{})}
+  copilot('Guard mode is on. Your phone has been alerted. Turn guard off on your phone if this is you.',{kind:'warn'});
+}
+
+/* ---------- navigation ---------- */
+let nav=store.get('nav',null),navFix=null,navFixAt=0,navOff=0,navReAt=0;const distLog=[];
+async function myPos(){
+  if(navigator.onLine){const pp=await phonePts(Date.now()-90000,Date.now());const p=pp[pp.length-1];if(p)return{lat:p.lat,lng:p.lng,t:Date.parse(p.t),src:'phone'}}
+  if(lastFix&&Date.now()-lastFix.at<90000)return{lat:lastFix.lat,lng:lastFix.lng,t:lastFix.at,src:'ipad'};
+  const pk=store.get('park',null);if(pk&&!engine)return{lat:pk.lat,lng:pk.lng,t:Date.now(),src:'park'};
+  if(lastFix&&!engine)return{lat:lastFix.lat,lng:lastFix.lng,t:Date.now(),src:'ipad'};
+  return null;
+}
+async function geoSearch(q,p){
+  let u='https://nominatim.openstreetmap.org/search?format=jsonv2&limit=10&countrycodes=in&q='+encodeURIComponent(q);
+  if(p)u+=`&viewbox=${p.lng-0.7},${p.lat+0.7},${p.lng+0.7},${p.lat-0.7}`;
+  const j=await(await fetch(u,{headers:{'Accept-Language':'en'}})).json();
+  return j.map(x=>{const parts=x.display_name.split(', ');return{name:x.name||parts[0],addr:parts.slice(1,4).join(', '),lat:+x.lat,lng:+x.lon,d:p?gdist([p.lat,p.lng],[+x.lat,+x.lon]):null}}).sort((a,b)=>(a.d??0)-(b.d??0));
+}
+async function fuelNear(p){
+  const q=`[out:json][timeout:20];nwr[amenity=fuel](around:7000,${p.lat},${p.lng});out center 40;`;
+  const j=await(await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:new URLSearchParams({data:q})})).json();
+  return j.elements.map(e=>{const la=e.lat??e.center?.lat,lo=e.lon??e.center?.lon,t=e.tags||{};const nm=t.name||t.brand||'Fuel station';return{name:nm,addr:[t.brand&&t.brand!==nm?t.brand:'',t['addr:street']||t['addr:full']||''].filter(Boolean).join(' · ')||'Petrol pump',lat:la,lng:lo,d:gdist([p.lat,p.lng],[la,lo])}}).filter(x=>x.lat).sort((a,b)=>a.d-b.d).slice(0,10);
+}
+const ARROW={left:'↰',right:'↱','slight left':'↖','slight right':'↗','sharp left':'↰','sharp right':'↱',straight:'↑',uturn:'⤺'};
+function stepText(s){
+  const m=s.maneuver,mod=m.modifier||'',road=s.name||s.ref||'',on=road?' onto '+road:'';
+  const turn={left:'Turn left',right:'Turn right','slight left':'Keep slightly left','slight right':'Keep slightly right','sharp left':'Turn sharp left','sharp right':'Turn sharp right',straight:'Continue straight',uturn:'Make a U-turn'}[mod]||'Continue';
+  switch(m.type){
+    case'depart':return'Start'+(road?' on '+road:'');
+    case'arrive':return'Arrive at your destination';
+    case'roundabout':case'rotary':case'roundabout turn':return`At the roundabout, take the ${['','first','second','third','fourth','fifth','sixth'][m.exit]||''} exit${on}`.replace('  ',' ');
+    case'fork':return(mod.includes('left')?'Keep left':mod.includes('right')?'Keep right':'Keep straight')+(road?' towards '+road:'');
+    case'merge':return'Merge'+on;
+    case'on ramp':return'Take the ramp'+on;
+    case'off ramp':return'Take the exit'+on;
+    case'new name':case'continue':return mod.includes('left')||mod.includes('right')?turn+on:'Continue'+(road?' on '+road:'');
+    default:return turn+on;
+  }
+}
+async function routeTo(from,to){
+  const j=await(await fetch(`https://router.project-osrm.org/route/v1/driving/${from.lng},${from.lat};${to.lng},${to.lat}?overview=full&geometries=geojson&steps=true`)).json();
+  if(j.code!=='Ok'||!j.routes?.length)throw new Error('No road route found');
+  const rt=j.routes[0],c=rt.geometry.coordinates.map(x=>[+x[1].toFixed(6),+x[0].toFixed(6)]),cum=[0];
+  for(let i=1;i<c.length;i++)cum.push(cum[i-1]+gdist(c[i-1],c[i]));
+  const near=(la,lo)=>{let bi=0,bd=1e12;for(let i=0;i<c.length;i++){const d=gdist([la,lo],c[i]);if(d<bd){bd=d;bi=i}}return bi};
+  const steps=rt.legs[0].steps.slice(1).map(s=>({i:near(s.maneuver.location[1],s.maneuver.location[0]),text:stepText(s),arrow:s.maneuver.type==='arrive'?'⚑':/round|rotary/.test(s.maneuver.type)?'⟳':ARROW[s.maneuver.modifier]||'↑',arrive:s.maneuver.type==='arrive'}));
+  return{c,cum,steps,total:cum[cum.length-1],dur:rt.duration};
+}
+function kmTxt(m){return m<950?Math.round(m/10)*10+' m':(m/1000).toFixed(m<10000?1:0)+' km'}
+async function startNav(dest){
+  const from=await myPos();
+  if(!from){nav={name:dest.name,lat:dest.lat,lng:dest.lng,noRoute:true,at:Date.now()};store.set('nav',nav);renderCop();$('navSheet').classList.remove('open');copilot(`Navigation set to ${dest.name}. Turn on phone GPS on your phone for live guidance, or open Google Maps.`);return}
+  try{toast('Finding the best route…',2500);const r=await routeTo(from,dest);
+    nav={name:dest.name,lat:dest.lat,lng:dest.lng,...r,idx:0,spoken:{},at:Date.now()};store.set('nav',nav);addRecent(dest);
+    $('navSheet').classList.remove('open');
+    copilot(`Route to ${dest.name}. ${kmTxt(r.total).replace('km','kilometres').replace(' m',' metres')}, about ${Math.max(1,Math.round(r.dur/60))} minutes.`,{kind:'nav'});navTick(true);
+  }catch(e){toast('Could not find a route: '+errText(e),5000)}
+}
+function endNav(silent){nav=null;store.set('nav',null);navOff=0;if(!silent)toast('Navigation ended');renderCop()}
+function gmaps(d){return`https://www.google.com/maps/dir/?api=1&destination=${d.lat},${d.lng}&travelmode=driving&dir_action=navigate`}
+/* distance driven since time t, from the car's own speed (fills the gap between phone GPS fixes) */
+function drivenSince(t){if(!distLog.length)return 0;let a=distLog[0];for(const x of distLog){if(x.t<=t)a=x;else break}return Math.max(0,(distLog[distLog.length-1].km-a.km)*1000)}
+async function navTick(force){
+  if(!nav||nav.noRoute)return;
+  if(force||Date.now()-navFixAt>4500){navFixAt=Date.now();const p=await myPos();if(p&&p.src!=='park'){
+    const c=nav.c;let bi=nav.idx||0,bd=1e12;for(let i=0;i<c.length;i++){const d=gdist([p.lat,p.lng],c[i]);if(d<bd){bd=d;bi=i}}
+    navFix={s:nav.cum[bi],t:p.t,off:bd,src:p.src};nav.idx=bi;
+    if(bd>130){if(++navOff>=2&&Date.now()-navReAt>30000&&navigator.onLine){navReAt=Date.now();navOff=0;copilot('Rerouting.',{kind:'nav'});try{const r=await routeTo(p,nav);Object.assign(nav,r,{idx:0,spoken:{}});navFix=null;store.set('nav',nav)}catch(e){}}}else navOff=0;
+  }}
+  if(!navFix){renderCop();return}
+  const s=Math.min(nav.total,navFix.s+(engine?drivenSince(navFix.t):0)),rem=Math.max(0,nav.total-s);
+  const ni=nav.steps.findIndex(x=>nav.cum[x.i]>s+15),st=nav.steps[ni];
+  nav.rem=rem;nav.next=st?{...st,d:Math.max(0,nav.cum[st.i]-s)}:null;
+  const avg=cur&&cur.drive>180?Math.max(12,cur.dist/(cur.drive/3600)):25,osrm=rem/(nav.total||1)*nav.dur;nav.eta=Date.now()+(osrm+rem/(avg/3.6))/2*1000;
+  if(rem<45||(st&&st.arrive&&nav.next.d<35)){copilot(`You have arrived at ${nav.name}.`,{kind:'nav'});endNav(true);return}
+  if(st&&!st.arrive){const k=ni+':';
+    if(nav.next.d<650&&nav.next.d>220&&!nav.spoken[k+'f']){nav.spoken[k+'f']=1;if(cfg.copilot!==false)say(`In ${kmTxt(Math.round(nav.next.d/50)*50).replace(' m',' metres').replace('km','kilometres')}, ${st.text[0].toLowerCase()+st.text.slice(1)}.`)}
+    else if(nav.next.d<=140&&!nav.spoken[k+'n']){nav.spoken[k+'n']=1;nav.spoken[k+'f']=1;if(cfg.copilot!==false)say(st.text+'.')}}
+  renderCop();
+}
+function addRecent(d){const p=store.get('places',{});p.recent=[{name:d.name,addr:d.addr||'',lat:d.lat,lng:d.lng},...(p.recent||[]).filter(x=>x.name!==d.name)].slice(0,6);store.set('places',p)}
+
+/* nav sheet */
+let navSel=null,navMap=null,navLayer=null,navHere=null;
+function placeRow(x,i,tag){return`<div class="prow" data-i="${i}" data-tag="${tag}"><div><b>${x.name}</b><span class="cap">${x.addr||''}</span></div>${x.d!=null?`<span class="num">${kmTxt(x.d)}</span>`:''}</div>`}
+let navResults=[];
+function navRender(){
+  const p=store.get('places',{}),saved=[['home','Home'],['work','Work']];
+  $('navSaved').innerHTML=saved.map(([k,l])=>p[k]?`<button class="chip" data-saved="${k}">${l==='Home'?'⌂':'▣'} ${l}</button>`:'').join('')+`<button class="chip" id="navFuel">⛽ Fuel nearby</button>`;
+  $('navList').innerHTML=navResults.length?navResults.map((x,i)=>placeRow(x,i,'r')).join(''):(p.recent||[]).length?'<div class="cap" style="margin:10px 0 4px">Recent</div>'+p.recent.map((x,i)=>placeRow(x,i,'recent')).join(''):'<p class="cap">Search a place, address or landmark. Saved Home and Work appear above.</p>';
+  $('navPick').hidden=!navSel;
+  $('navActive').hidden=!nav;if(nav)$('navActive').querySelector('b').textContent=nav.name;
+}
+async function navOpen(){navResults=[];navSel=null;navRender();$('navSheet').classList.add('open');navHere=await myPos();$('navWhere').textContent=navHere?{phone:'Using your phone\u2019s GPS',ipad:'Using this iPad\u2019s location',park:'From where the car is parked'}[navHere.src]:'Location unknown: turn on phone GPS on your phone for routes and live guidance';setTimeout(()=>$('navQ').focus(),200)}
+async function navDo(){const q=$('navQ').value.trim();if(!q)return;$('navList').innerHTML='<p class="cap">Searching…</p>';try{navResults=await geoSearch(q,navHere);navSel=null;navRender();if(!navResults.length)$('navList').innerHTML='<p class="cap">Nothing found. Try adding the area or city.</p>'}catch(e){$('navList').innerHTML='<p class="cap">Search needs internet. '+errText(e)+'</p>'}}
+async function navPick(x){
+  navSel=x;navRender();$('navPickName').textContent=x.name;$('navPickInfo').textContent='Checking route…';
+  try{await needLeaflet();if(!navMap){navMap=L.map('navMap',{zoomControl:false,attributionControl:true});L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',{maxZoom:16,attribution:'Esri'}).addTo(navMap);L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}',{maxZoom:16}).addTo(navMap)}
+    if(navLayer)navLayer.remove();navLayer=L.layerGroup().addTo(navMap);setTimeout(()=>navMap.invalidateSize(),50);
+    L.circleMarker([x.lat,x.lng],{radius:8,color:'#ff3b4e',fillOpacity:1}).addTo(navLayer);
+    if(navHere){const r=await routeTo(navHere,x);L.polyline(r.c,{color:'#1aa3ff',weight:5}).addTo(navLayer);L.circleMarker([navHere.lat,navHere.lng],{radius:7,color:'#3dff8f',fillOpacity:1}).addTo(navLayer);navMap.fitBounds(L.latLngBounds(r.c),{padding:[20,20]});$('navPickInfo').textContent=`${kmTxt(r.total)} · about ${dur(r.dur)} by road`}
+    else{navMap.setView([x.lat,x.lng],14);$('navPickInfo').textContent='Your current location is not known, so no route preview.'}
+  }catch(e){$('navPickInfo').textContent=navigator.onLine?'Route preview unavailable right now.':'Needs internet.'}
+}
+
+/* ---------- copilot bar ---------- */
+function renderCop(){
+  const el=$('cop');if(!el)return;let ic='◆',t='Copilot',s='',acts=[];
+  if(nav){
+    if(nav.noRoute){ic='➤';t='Navigating to '+nav.name;s='Turn on phone GPS on your phone for live guidance';acts.push(['Google Maps',()=>open(gmaps(nav),'_blank')],['End',()=>endNav()])}
+    else{const n=nav.next;ic=n?n.arrow:'➤';t=n?n.text:'Navigating to '+nav.name;
+      s=navFix?`${n?'in '+kmTxt(n.d)+' · ':''}${kmTxt(nav.rem??nav.total)} to ${nav.name} · ETA ${nav.eta?fmtT(nav.eta):'--'}`:`${kmTxt(nav.total)} to ${nav.name} · waiting for live position (phone GPS)`;
+      acts.push(['Maps',()=>open(gmaps(nav),'_blank')],['End',()=>endNav()])}
+    el.className='cop navm';
+  }else if(cop.msg&&Date.now()-cop.at<90000){ic=cop.kind==='warn'?'⚠':'◆';t=cop.msg;s='Copilot · '+fmtT(cop.at);if(cop.act)acts.push([cop.act.label,cop.act.fn]);el.className='cop '+(cop.kind==='warn'?'warn':'')}
+  else{el.className='cop';const fl=fuelLeft(),m=maintDue()[0],w=store.get('wx',null),bits=[];
+    if(link!=='on')bits.push(navigator.bluetooth?'Tap Start to connect to your Brezza':'Open this page in Bluefy to connect');
+    else bits.push(engine?'All systems normal':'Connected · start the engine');
+    if(fl!=null)bits.push('Range '+Math.round(fl*avgKmpl())+' km');
+    if(w&&Date.now()-w.at<7200000)bits.push(`${w.t}° ${WMO(w.c)}`);
+    if(m)bits.push(m.l+(m.pct>=1?' overdue':' due soon'));
+    if(engine&&cur&&cur.drive>60){const e=ecoScore(cur);if(e!=null)bits.push('Eco '+e)}
+    t='Copilot';s=bits.join(' · ');acts.push(['Navigate',()=>$('navBtn').click()])}
+  if(guard)acts.unshift(['Guard ON',()=>{if(confirmGuard())setGuard(false)}]);
+  if(moving()&&!passenger)acts.push(['Passenger',()=>{passenger=true;toast('Passenger controls on for this drive. Menus stay open while moving.',5000);renderCop()}]);
+  $('copIc').textContent=ic;$('copT').textContent=t;$('copS').textContent=s;
+  const a=$('copAct');a.innerHTML='';for(const [l,fn] of acts){const b=document.createElement('button');b.type='button';b.textContent=l;if(l==='Guard ON')b.className='g';b.onclick=fn;a.appendChild(b)}
+}
+let gArm=0;function confirmGuard(){if(Date.now()-gArm<4000){gArm=0;toast('Guard mode off');return true}gArm=Date.now();toast('Tap Guard ON again to turn guard off');return false}
+
+/* ---------- wiring ---------- */
+$('navBtn').onclick=parkedOnly(navOpen);
+$('navDone').onclick=()=>$('navSheet').classList.remove('open');
+$('navGo').onclick=navDo;$('navQ').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();navDo()}});
+$('navList').addEventListener('click',e=>{const r=e.target.closest('.prow');if(!r)return;const p=store.get('places',{});navPick(r.dataset.tag==='recent'?p.recent[+r.dataset.i]:navResults[+r.dataset.i])});
+$('navSaved').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.id==='navFuel'){if(!navHere){toast('Location needed: turn on phone GPS on your phone');return}$('navList').innerHTML='<p class="cap">Finding fuel stations…</p>';try{navResults=await fuelNear(navHere);navSel=null;navRender();if(!navResults.length)$('navList').innerHTML='<p class="cap">No fuel stations found within 7 km.</p>'}catch(e){$('navList').innerHTML='<p class="cap">Could not load fuel stations right now.</p>'}return}
+  const p=store.get('places',{});if(p[b.dataset.saved])startNav(p[b.dataset.saved])});
+$('navStart').onclick=()=>navSel&&startNav(navSel);
+$('navMaps').onclick=()=>navSel&&open(gmaps(navSel),'_blank');
+$('navHome').onclick=()=>{if(!navSel)return;const p=store.get('places',{});p.home=navSel;store.set('places',p);navRender();toast('Saved as Home')};
+$('navWork').onclick=()=>{if(!navSel)return;const p=store.get('places',{});p.work=navSel;store.set('places',p);navRender();toast('Saved as Work')};
+$('navEnd').onclick=()=>{endNav();navRender()};
+$('maintBtn').onclick=parkedOnly(()=>{maintRender();$('maintSheet').classList.add('open')});
+$('maintDone').onclick=()=>$('maintSheet').classList.remove('open');
+$('maintList').addEventListener('click',e=>{const b=e.target.closest('button[data-act="done"]');if(!b)return;const k=b.closest('.mrow').dataset.k,m=store.get('maint',{});m[k]={odo:odoNow(),at:Date.now()};store.set('maint',m);maintRender();renderCop();toast('Marked done today')});
+$('maintList').addEventListener('change',e=>{const i=e.target,k=i.closest('.mrow')?.dataset.k,v=+i.value;if(!k)return;
+  if(i.dataset.act==='km'){const o=odoTotal();if(o==null||!(v>0))return;if(v>o+50){toast('That is more than your odometer');return}const m=store.get('maint',{});m[k]={odo:v-(o-odoNow()),at:m[k]?.at??null};store.set('maint',m)}
+  else{const iv=store.get('maintIv',{});iv[k]=iv[k]||{};iv[k][i.dataset.act==='ik'?'km':'mo']=v>0?v:0;store.set('maintIv',iv)}
+  maintRender();renderCop()});
+setInterval(()=>{if(nav)navTick()},2000);
+setInterval(()=>{loadGuard();weather()},120000);
+setTimeout(()=>{loadGuard();weather()},2500);
 
 /* ---------- start-up ---------- */
 let unlocked=false;

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="robots" content="noindex">
+<title>Brezza · live location</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{--bg:#000;--panel:#040c18;--line:#0d2236;--ink:#eaf6ff;--dim:#8ea3b8;--acc:#1aa3ff;--ok:#3dff8f}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(90% 60% at 50% 0%,#03214a,#000 70%);color:var(--ink);font:16px/1.4 -apple-system,system-ui,sans-serif;padding:max(16px,env(safe-area-inset-top)) 16px 24px}
+h1{font:700 italic 26px/1 system-ui,sans-serif;letter-spacing:.06em;margin:4px 0 2px}
+.cap{color:var(--dim);font-size:14px}
+.card{background:var(--panel);border:1px solid #1b4a78;border-radius:18px;padding:14px;margin-top:14px}
+#map{height:56vh;min-height:300px;border-radius:12px;background:#020a14}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+.badge{display:inline-flex;align-items:center;gap:8px;font-weight:600;padding:6px 12px;border-radius:99px;border:1px solid var(--line)}
+.badge i{width:9px;height:9px;border-radius:50%;background:#555}
+.badge.drive i{background:var(--ok);box-shadow:0 0 10px var(--ok)}.badge.park i{background:var(--acc)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.grid div{border:1px solid var(--line);border-radius:12px;padding:10px}
+.grid b{display:block;font-size:22px}
+a.go{display:block;text-align:center;margin-top:12px;padding:14px;border-radius:12px;background:var(--acc);color:#001428;font-weight:700;text-decoration:none}
+</style>
+</head>
+<body>
+<h1>BREZZA</h1>
+<div class="cap">Live location shared with you</div>
+<div class="card">
+  <div class="row"><span class="badge" id="badge"><i></i><span id="st">Loading…</span></span><span class="cap" id="ago"></span></div>
+  <div id="map"></div>
+  <div class="grid"><div><span class="cap">Speed</span><b id="spd">--</b></div><div><span class="cap">Link expires</span><b id="exp">--</b></div></div>
+  <a class="go" id="maps" href="#" target="_blank" rel="noopener">Open in Google Maps</a>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+(()=>{
+const API='https://tovoxilfszwpbpnflclw.supabase.co/rest/v1/',KEY='sb_publishable_fh3d5Qi3HlDHLVb9OWW-cA_-lnoaZpx';
+const $=id=>document.getElementById(id),tok=new URLSearchParams(location.search).get('t')||'';
+let map=null,mk=null,trail=null,pts=[];
+function setUp(lat,lng){if(!window.L)return;if(!map){map=L.map('map',{zoomControl:false}).setView([lat,lng],15);
+  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',{maxZoom:16,attribution:'Esri'}).addTo(map);
+  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}',{maxZoom:16}).addTo(map);
+  trail=L.polyline([],{color:'#1aa3ff',weight:4,opacity:.7}).addTo(map);mk=L.circleMarker([lat,lng],{radius:10,color:'#fff',weight:3,fillColor:'#1aa3ff',fillOpacity:1}).addTo(map)}
+  mk.setLatLng([lat,lng]);const last=pts[pts.length-1];if(!last||last[0]!==lat||last[1]!==lng){pts.push([lat,lng]);if(pts.length>300)pts.shift();trail.setLatLngs(pts);map.panTo([lat,lng])}}
+async function tick(){
+  if(!tok){$('st').textContent='Link is incomplete';return}
+  try{const r=await fetch(API+'rpc/shared_status',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({tok})});const j=await r.json();const s=Array.isArray(j)?j[0]:null;
+    if(!s){$('st').textContent='This link has expired';$('badge').className='badge';$('ago').textContent='';return false}
+    const drive=s.state==='driving';$('st').textContent=drive?'Driving now':'Parked';$('badge').className='badge '+(drive?'drive':'park');
+    const age=Math.round((Date.now()-Date.parse(s.updated_at))/60000);$('ago').textContent=age<1?'updated just now':'updated '+age+' min ago';
+    $('spd').textContent=drive&&s.kmh!=null?Math.round(s.kmh)+' km/h':'—';
+    $('exp').textContent=new Date(s.until).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+    if(s.lat!=null){setUp(s.lat,s.lng);$('maps').href=`https://www.google.com/maps/search/?api=1&query=${s.lat},${s.lng}`}
+  }catch(e){$('ago').textContent='reconnecting…'}
+  return true;
+}
+tick().then(ok=>{if(ok!==false)setInterval(tick,10000)});
+})();
+</script>
+</body>
+</html>
