@@ -1456,7 +1456,7 @@ $('navDone').onclick=()=>$('navSheet').classList.remove('open');
 $('navGo').onclick=navDo;$('navQ').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();navDo()}});
 $('navList').addEventListener('click',e=>{const r=e.target.closest('.prow');if(!r)return;const p=store.get('places',{});navPick(r.dataset.tag==='recent'?p.recent[+r.dataset.i]:navResults[+r.dataset.i])});
 $('navSaved').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
-  if(b.id==='navFuel'){if(!navHere){toast('Location needed: turn on phone GPS on your phone');return}$('navList').innerHTML='<p class="cap">Finding fuel stations…</p>';try{navResults=await fuelNear(navHere);navSel=null;navRender();if(!navResults.length)$('navList').innerHTML='<p class="cap">No fuel stations found within 7 km.</p>'}catch(e){$('navList').innerHTML='<p class="cap">Could not load fuel stations right now.</p>'}return}
+  if(b.id==='navFuel'){if(!navHere){toast('Location needed: turn on phone GPS on your phone');return}$('navList').innerHTML='<p class="cap">Finding fuel stations near you… this can take up to 30 seconds.</p>';try{navResults=await fuelNear(navHere);navSel=null;navRender();if(!navResults.length)$('navList').innerHTML='<p class="cap">No fuel stations found within 7 km.</p>'}catch(e){$('navList').innerHTML='<p class="cap">Could not load fuel stations right now.</p>'}return}
   const p=store.get('places',{});if(p[b.dataset.saved])startNav(p[b.dataset.saved])});
 $('navStart').onclick=()=>navSel&&startNav(navSel);
 $('navMaps').onclick=()=>navSel&&open(gmaps(navSel),'_blank');
