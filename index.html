@@ -701,7 +701,7 @@ function addPoint(f){
   if(!cur||!engine)return;
   const p=[+f.lat.toFixed(6),+f.lng.toFixed(6),Math.round(link==='on'?D.spd:(gpsSpd||0)),Date.now()],last=cur.pts[cur.pts.length-1];
   if(last&&far(last,p)<20&&p[3]-last[3]<30000)return;
-  if(f.acc&&f.acc>80)return;
+  if(f.acc&&f.acc>150)return;
   cur.pts.push(p);
   if(Date.now()-saveT>15000){saveT=Date.now();store.set('curTrip',cur)}
 }
@@ -724,6 +724,23 @@ function endTrip(){
 /* a drive left open (app closed while driving) is closed at its last point */
 if(cur){cur.end=(cur.pts[cur.pts.length-1]||[0,0,0,cur.start+cur.drive*1000])[3];const t=cur;cur=null;store.set('curTrip',null);if(t.drive>15||t.dist>0.05){saveTrips([t,...loadTrips()]);store.set('odo',store.get('odo',0)+t.dist);outbox.push(toCloud(t));store.set('outbox',outbox)}}
 
+/* snap a GPS trace onto real roads (free OSRM routing); falls back to the raw trace */
+async function snapRoute(pts,id){
+  const ck='bz_snap_'+id;try{const c=localStorage.getItem(ck);if(c)return JSON.parse(c)}catch(e){}
+  if(!navigator.onLine||pts.length<2)return null;
+  const step=Math.max(1,Math.ceil(pts.length/38)),wp=pts.filter((p,i)=>i%step===0);if(wp[wp.length-1]!==pts[pts.length-1])wp.push(pts[pts.length-1]);
+  const raw=pts.reduce((a,p,i)=>i?a+gdist(pts[i-1],p):0,0);
+  try{
+    const ctl=new AbortController();setTimeout(()=>ctl.abort(),9000);
+    const r=await fetch('https://router.project-osrm.org/route/v1/driving/'+wp.map(p=>p[1].toFixed(6)+','+p[0].toFixed(6)).join(';')+'?overview=false&steps=true&geometries=geojson&continue_straight=false',{signal:ctl.signal});
+    const j=await r.json();if(j.code!=='Ok')return null;const rt=j.routes[0];
+    if(rt.distance>raw*2.5+600)return null;
+    const legs=rt.legs.map((lg,i)=>({ll:lg.steps.flatMap(s=>s.geometry.coordinates.map(c=>[c[1],c[0]])),v:wp[i+1][2]})).filter(l=>l.ll.length>1);
+    if(!legs.length)return null;try{localStorage.setItem(ck,JSON.stringify(legs))}catch(e){}
+    return legs;
+  }catch(e){return null}
+}
+function gdist(a,b){const R=6371e3,r=Math.PI/180,dx=(b[1]-a[1])*r*Math.cos(a[0]*r),dy=(b[0]-a[0])*r;return Math.hypot(dx,dy)*R}
 const fmtT=t=>new Date(t).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});
 const fmtD=t=>new Date(t).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short',year:'numeric'});
 const dur=s=>{const m=Math.round(s/60);return m<60?m+' min':Math.floor(m/60)+' h '+(m%60)+' min'};
@@ -751,11 +768,12 @@ async function showTrip(i){
   $('tripLinks').innerHTML=[a&&g(a,'Start in Maps'),b&&g(b,'Parked spot in Maps'),`Speed alerts: ${t.over||0}`,t.codes?.length?`Codes: ${t.codes.join(', ')}`:''].filter(Boolean).join(' · ');
   if(t.pts.length<2){lmap=null;$('map').innerHTML='<p class="cap" style="padding:16px">No route recorded for this trip. Allow location in Bluefy to record routes.</p>';return}
   try{await needLeaflet()}catch(e){drawRoute(t);return}
-  if(!lmap){$('map').innerHTML='';lmap=L.map('map');L.layerGroup([L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:16,attribution:'Tiles © Esri, HERE, Garmin, © OpenStreetMap contributors'}),L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:16})]).addTo(lmap)}
+  if(!lmap){$('map').innerHTML='';lmap=L.map('map',{maxZoom:16});L.layerGroup([L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:16,attribution:'Tiles © Esri, HERE, Garmin, © OpenStreetMap contributors'}),L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:16})]).addTo(lmap)}
   if(layer)layer.remove();
   const ll=t.pts.map(p=>[p[0],p[1]]);
   layer=L.layerGroup([L.polyline(ll,{color:'#00a8ff',weight:5,opacity:.9}),L.circleMarker(ll[0],{radius:8,color:'#fff',fillColor:'#00a8ff',fillOpacity:1}).bindTooltip('Start '+fmtT(t.start)),L.circleMarker(ll[ll.length-1],{radius:8,color:'#fff',fillColor:'#ff3b3b',fillOpacity:1}).bindTooltip('Parked '+fmtT(t.end||t.start))]).addTo(lmap);
-  setTimeout(()=>{lmap.invalidateSize();lmap.fitBounds(L.latLngBounds(ll),{padding:[30,30]})},60);
+  setTimeout(()=>{lmap.invalidateSize();lmap.fitBounds(L.latLngBounds(ll),{padding:[30,30],maxZoom:16})},60);
+  const lay=layer;snapRoute(t.pts,t.id).then(legs=>{if(!legs||lay!==layer)return;lay.eachLayer(x=>{if(x instanceof L.Polyline&&!(x instanceof L.CircleMarker))lay.removeLayer(x)});legs.forEach(l=>L.polyline(l.ll,{color:'#00a8ff',weight:5,opacity:.95}).addTo(lay))});
 }
 function drawRoute(t){
   lmap=null;const el=$('map'),W=el.clientWidth||600,H=el.clientHeight||360,P=24;
@@ -847,7 +865,7 @@ async function link_(d){
   for(const c of ['ATZ','ATE0','ATL0','ATS0','ATH0','ATSP0'])await send(c,c==='ATZ'?3000:1500);
   await discover();if(!supported)await send('0100',8000);
   clearTimeout(lostT);
-  link='on';status('on',engine?'Engine running':'Connected');
+  link='on';status('on',engine?'Engine running':'Connected');startGps();
   $('welcome').classList.add('gone');
   if(wasLost)toast('Reconnected to the car');else if(!engine)toast('Connected. Start the engine to begin.');
   poll();
